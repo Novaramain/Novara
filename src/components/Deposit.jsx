@@ -53,24 +53,17 @@ export function DepositModal({ onClose, onDone, say }) {
 }
 
 export function WalletModal({ onClose, onConnected, say }) {
-  const connect = async (kind) => {
+  const connect = async () => {
     try {
-      if (kind === 'evm') {
-        if (!window.ethereum) return say('No browser wallet found. Install MetaMask (or open this site inside your wallet app).');
-        const a = await window.ethereum.request({ method: 'eth_requestAccounts' });
-        onConnected((window.ethereum.isMetaMask ? 'MetaMask' : 'EVM wallet') + '|' + a[0]);
-      } else {
-        const p = window.phantom && window.phantom.solana ? window.phantom.solana : window.solana;
-        if (!p) return say('Phantom not found. Install Phantom, then try again.');
-        const r = await p.connect(); onConnected('Phantom|' + r.publicKey.toString());
-      }
+      const p = window.phantom && window.phantom.solana ? window.phantom.solana : window.solana;
+      if (!p || !p.isPhantom) return say('Phantom not found. Install Phantom, then try again.');
+      const r = await p.connect(); onConnected('Phantom|' + r.publicKey.toString());
       onClose();
     } catch (e) { say('Connection cancelled.'); }
   };
   return (
-    <Modal title="Connect a wallet" onClose={onClose} max={420}>
-      <button className="pill" style={{ minHeight: 56, borderRadius: 12, textAlign: 'left', padding: '0 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} onClick={() => connect('evm')}><span>MetaMask or browser wallet</span><span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>Ethereum and EVM</span></button>
-      <button className="pill" style={{ minHeight: 56, borderRadius: 12, textAlign: 'left', padding: '0 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} onClick={() => connect('sol')}><span>Phantom</span><span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>Solana</span></button>
+    <Modal title="Connect your wallet" onClose={onClose} max={420}>
+      <button className="pill" style={{ minHeight: 56, borderRadius: 12, textAlign: 'left', padding: '0 16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }} onClick={connect}><span>Phantom</span><span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>Solana</span></button>
       <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>Connecting only shows us your public address. We never see your keys. To fund your account, use Deposit.</p>
     </Modal>
   );
