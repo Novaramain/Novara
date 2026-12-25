@@ -48,7 +48,7 @@ export default function Dashboard() {
       <h1 style={{ fontSize: 'clamp(28px,6vw,40px)', letterSpacing: '-.02em', padding: '12px 0 20px' }}>Hey {user.username}.</h1>
       {!wallet && (
         <div className="between" style={{ background: 'var(--tint)', border: '1.5px solid var(--brand)', borderRadius: 20, padding: '22px 26px', marginBottom: 20 }}>
-          <div style={{ flex: '1 1 280px' }}><h2 style={{ fontSize: 22 }}>Connect your wallet</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>Link MetaMask or Phantom to your account. To fund your account, use Deposit.</p></div>
+          <div style={{ flex: '1 1 280px' }}><h2 style={{ fontSize: 22 }}>Connect your wallet</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>Link your Phantom wallet to your account. To fund your account, use Deposit.</p></div>
           <button className="btn lg" onClick={() => setModal('wallet')}>Connect wallet</button>
         </div>)}
 
