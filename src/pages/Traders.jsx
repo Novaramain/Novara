@@ -1,0 +1,42 @@
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Nav, Avatar } from '../components/Bits';
+import { api } from '../lib/api';
+
+export default function Traders() {
+  const [list, setList] = useState([]); const [tab, setTab] = useState('All'); const [loading, setLoading] = useState(true);
+  useEffect(() => { api.getTraders().then((t) => { setList(t); setLoading(false); }).catch(() => setLoading(false)); }, []);
+  const shown = list.filter((t) => tab === 'All' || t.market === tab);
+  return (
+    <div className="wrap">
+      <Nav />
+      <div style={{ padding: '24px 0 20px' }}>
+        <h1 style={{ fontSize: 'clamp(30px,7vw,48px)', letterSpacing: '-.025em' }}>Discover traders</h1>
+        <p className="ink2" style={{ margin: '10px 0 0', fontSize: 18, maxWidth: 620 }}>Pick someone, see what they hold right now, and copy them with an amount you choose.</p>
+      </div>
+      <div className="row" style={{ flexWrap: 'wrap', gap: 10, paddingBottom: 24 }}>{['All', 'Crypto', 'Meme coins', 'Forex'].map((t) => <button key={t} className={'pill' + (tab === t ? ' on' : '')} onClick={() => setTab(t)}>{t}</button>)}</div>
+      {loading && <p className="muted">Loading traders…</p>}
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(340px,100%),1fr))', gap: 20, paddingBottom: 64 }}>
+        {shown.map((t) => (
+          <div key={t.id} className="card lift pad" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            <div className="between" style={{ flexWrap: 'nowrap' }}>
+              <div className="row"><Avatar src={t.photo} name={t.name} size={48} /><div><div style={{ fontWeight: 600, fontSize: 17 }}>{t.name}</div><div className="muted" style={{ fontSize: 14 }}>{t.handle}</div></div></div>
+              <span style={{ fontSize: 13, fontWeight: 600, padding: '6px 12px', borderRadius: 999, background: 'var(--tint)', color: 'var(--brand)', whiteSpace: 'nowrap' }}>{t.market}</span>
+            </div>
+            <div className="row" style={{ gap: 28, flexWrap: 'wrap' }}>
+              <div><div className="muted" style={{ fontSize: 13 }}>12 months</div><div className={Number(t.gain) >= 0 ? 'up' : 'down'} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{Number(t.gain) >= 0 ? '+' : '−'}{Math.abs(Number(t.gain)).toFixed(1)}%</div></div>
+              <div><div className="muted" style={{ fontSize: 13 }}>Risk</div><div style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{t.risk}<span className="muted" style={{ fontSize: 15, fontWeight: 500 }}> / 10</span></div></div>
+              <div><div className="muted" style={{ fontSize: 13 }}>Copiers</div><div style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{Number(t.copiers).toLocaleString('en-US')}</div></div>
+            </div>
+            <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
+              <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Trading now</div>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{(t.trades || []).map((x, i) => <span key={i} style={{ fontSize: 14, fontWeight: 600, padding: '6px 12px', borderRadius: 8, background: 'var(--bg)' }}>{x.pair}</span>)}</div>
+            </div>
+            <Link to={'/traders/' + t.id} className="btn" style={{ marginTop: 'auto' }}>View and copy</Link>
+          </div>
+        ))}
+      </div>
+      <div className="muted" style={{ paddingBottom: 40, fontSize: 13 }}>Copy trading carries risk. Past results do not predict future ones.</div>
+    </div>
+  );
+}
