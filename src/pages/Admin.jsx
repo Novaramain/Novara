@@ -7,7 +7,7 @@ import { usePrices } from '../lib/prices';
 import { DEFAULT_PAY, DEPOSIT_COINS, f2, fQty, coinMeta } from '../lib/assets';
 import { totalUsd } from '../lib/calc';
 
-const TABS = ['Users', 'Deposits', 'Traders', 'Payments', 'Activity', 'Settings'];
+const TABS = ['Users', 'Deposits', 'Withdrawals', 'Traders', 'Payments', 'Activity', 'Settings'];
 const Switch = ({ on, set, label }) => <button className="switch" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)}><i /><b /></button>;
 const when = (s) => new Date(s).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
@@ -27,6 +27,7 @@ export default function Admin() {
       <main style={{ flex: '4 1 560px', minWidth: 0, padding: 'clamp(16px,3vw,32px)' }}>
         {tab === 'Users' && <Users say={say} />}
         {tab === 'Deposits' && <Deposits say={say} />}
+        {tab === 'Withdrawals' && <Withdrawals say={say} />}
         {tab === 'Traders' && <Traders say={say} />}
         {tab === 'Payments' && <Payments say={say} />}
         {tab === 'Activity' && <Activity />}
@@ -54,11 +55,12 @@ function Users({ say }) {
 }
 
 function UserModal({ u, say, onClose }) {
-  const { prices } = usePrices(); const [bal, setBal] = useState({}); const [deps, setDeps] = useState([]); const [copies, setCopies] = useState([]);
+  const { prices } = usePrices(); const [bal, setBal] = useState({}); const [deps, setDeps] = useState([]); const [copies, setCopies] = useState([]); const [traders, setTraders] = useState([]); const [profits, setProfits] = useState([]); const [pf, setPf] = useState({});
   const [asset, setAsset] = useState('USDT'); const [qty, setQty] = useState('');
-  const load = useCallback(async () => { try { const [b, d, c] = await Promise.all([api.getBalances(u.id), api.getDeposits(u.id), api.getCopies(u.id)]); setBal(b); setDeps(d); setCopies(c); } catch (e) { say(e.message); } }, [u.id, say]);
+  const load = useCallback(async () => { try { const [b, d, c, t, p] = await Promise.all([api.getBalances(u.id), api.getDeposits(u.id), api.getCopies(u.id), api.getTraders(), api.getProfits(u.id).catch(() => [])]); setBal(b); setDeps(d); setCopies(c); setTraders(t); setProfits(p); } catch (e) { say(e.message); } }, [u.id, say]);
   useEffect(() => { load(); }, [load]);
   const apply = async (sign) => { const n = Number(qty); if (!(n > 0)) return say('Enter an amount.'); try { await api.creditUser(u.id, asset, sign * n); setQty(''); say(sign > 0 ? 'Funds added' : 'Funds removed'); load(); } catch (e) { say(e.message); } };
+  const addProfit = async (c) => { const f = pf[c.id] || {}; const n = Number(f.amt); if (!(n > 0)) return say('Enter the profit amount in dollars.'); try { await api.addProfit(c.id, n, f.note || ''); setPf({ ...pf, [c.id]: { amt: '', note: '' } }); say('Profit added. ' + u.username + ' will see it on their dashboard.'); load(); } catch (e) { say(e.message); } };
   return (
     <Modal title={'Viewing ' + u.username} onClose={onClose} max={560}>
       <div className="ink2" style={{ fontSize: 13, background: 'var(--tint)', borderRadius: 10, padding: '10px 12px' }}>This shows what {u.username} sees. You can change their balance below.</div>
@@ -71,6 +73,18 @@ function UserModal({ u, say, onClose }) {
         <input className="input" style={{ flex: 1, minWidth: 120 }} type="number" min="0" step="any" aria-label="Amount" placeholder="Amount" value={qty} onChange={(e) => setQty(e.target.value)} />
         <button className="btn" onClick={() => apply(1)}>Add</button><button className="btn ghost" onClick={() => apply(-1)}>Remove</button>
       </div>
+      <div className="label">Add profit to their copied trades</div>
+      {!copies.length && <div className="muted" style={{ fontSize: 14 }}>{u.username} is not copying anyone right now.</div>}
+      {copies.map((c) => { const t = traders.find((x) => x.id === c.trader_id); const f = pf[c.id] || { amt: '', note: '' }; const added = profits.filter((x) => x.copy_id === c.id).reduce((a, x) => a + x.amount, 0); return (
+        <div key={c.id} style={{ border: '1px solid var(--line)', borderRadius: 14, padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="between"><b>{t ? t.name : c.trader_id}</b><span className="muted" style={{ fontSize: 13 }}>Copying with ${f2(c.amount)} · added so far +${f2(added)}</span></div>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            <input className="input" style={{ width: 120 }} type="number" min="0" step="any" aria-label="Profit amount in dollars" placeholder="Profit $" value={f.amt} onChange={(e) => setPf({ ...pf, [c.id]: { ...f, amt: e.target.value } })} />
+            <input className="input" style={{ flex: 1, minWidth: 120 }} aria-label="Note for the user" placeholder="Note (optional)" value={f.note} onChange={(e) => setPf({ ...pf, [c.id]: { ...f, note: e.target.value } })} />
+            <button className="btn sm" onClick={() => addProfit(c)}>Add profit</button>
+          </div>
+        </div>); })}
+      <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>Profit is paid into the user's USDT balance and shows on their dashboard as "Profit added".</div>
       <div className="label">Their deposits</div>
       {deps.slice(0, 6).map((d) => <div key={d.id} className="between" style={{ fontSize: 14 }}><span className="mono">{fQty(d.qty)} {d.asset}</span><span className="muted">{d.status} · {when(d.created_at)}</span></div>)}
       {!deps.length && <div className="muted" style={{ fontSize: 14 }}>No deposits.</div>}
@@ -93,6 +107,36 @@ function Deposits({ say }) {
         <div style={{ flex: '1 1 140px' }}><div className="mono">{fQty(d.qty)} {d.asset}</div><div className="muted mono" style={{ fontSize: 13 }}>about ${f2(d.qty * ((prices[d.asset] && prices[d.asset].price) || 1))}</div></div>
         {d.status === 'pending' ? <div className="row"><button className="btn sm" onClick={() => act(api.verifyDeposit, d.id, 'Verified and credited')}>Verify</button><button className="btn sm ghost" onClick={() => act(api.rejectDeposit, d.id, 'Rejected')}>Reject</button></div> : <span className="muted" style={{ fontWeight: 600 }}>{d.status}</span>}
       </div>))}{!shown.length && <p className="muted" style={{ padding: 18 }}>Nothing here.</p>}</div></div>
+  </>);
+}
+
+function Withdrawals({ say }) {
+  const { prices } = usePrices(); const [list, setList] = useState([]); const [swaps, setSwaps] = useState([]); const [f, setF] = useState('pending');
+  const load = useCallback(() => { api.getWithdrawals(null).then(setList).catch((e) => say(e.message)); api.getSwaps(null).then(setSwaps).catch(() => {}); }, [say]);
+  useEffect(() => { load(); const i = setInterval(load, 5000); return () => clearInterval(i); }, [load]);
+  const act = async (fn, id, msg) => { try { await fn(id); say(msg); load(); } catch (e) { say(e.message); } };
+  const pr = (k) => (k === 'USD' ? 1 : (prices[k] && prices[k].price) || 0);
+  const shown = list.filter((d) => f === 'all' || d.status === f);
+  const off = (w) => { const a = w.from_qty * pr(w.from_coin), b = w.to_qty * pr(w.to_coin); if (!a || !b) return 0; const diff = Math.abs(b / a - 1); const mins = (Date.now() - new Date(w.created_at).getTime()) / 60000; return (mins < 30 && diff > 0.1) || diff > 0.5 ? diff : 0; };
+  return (<>
+    <h1 style={{ fontSize: 30, marginBottom: 6 }}>Withdrawals</h1>
+    <p className="ink2" style={{ marginTop: 0 }}>Send the coins from your own wallet to the address shown, then press "Mark as sent". If you press "Reject", the amount goes back to the user's balance.</p>
+    <div className="row" style={{ gap: 8, margin: '12px 0' }}>{['pending', 'paid', 'rejected', 'all'].map((s) => <button key={s} className={'pill' + (f === s ? ' on' : '')} onClick={() => setF(s)}>{s === 'paid' ? 'Sent' : s[0].toUpperCase() + s.slice(1)}</button>)}</div>
+    <div className="card tbl"><div>{shown.map((d) => (
+      <div key={d.id} className="row" style={{ padding: '14px 18px', borderTop: '1px solid var(--line)', flexWrap: 'wrap', gap: '8px 16px' }}>
+        <div style={{ flex: '1 1 140px' }}><div style={{ fontWeight: 600 }}>{d.username || 'user'}</div><div className="muted" style={{ fontSize: 13 }}>{when(d.created_at)}</div></div>
+        <div style={{ flex: '1 1 140px' }}><div className="mono">{fQty(d.qty)} {d.asset}</div><div className="muted mono" style={{ fontSize: 13 }}>about ${f2(d.qty * pr(d.asset))}</div></div>
+        <div style={{ flex: '2 1 240px', minWidth: 0 }}><div className="muted" style={{ fontSize: 12 }}>Send to {d.network ? '(' + d.network + ')' : ''}</div><div className="mono" style={{ fontSize: 13, wordBreak: 'break-all' }}>{d.address}</div><button className="btn line sm" style={{ marginTop: 6 }} onClick={() => { try { navigator.clipboard.writeText(d.address); } catch (e) {} say('Address copied'); }}>Copy address</button></div>
+        {d.status === 'pending' ? <div className="row"><button className="btn sm" onClick={() => act(api.approveWithdrawal, d.id, 'Marked as sent')}>Mark as sent</button><button className="btn sm ghost" onClick={() => act(api.rejectWithdrawal, d.id, 'Rejected and refunded')}>Reject</button></div> : <span className="muted" style={{ fontWeight: 600 }}>{d.status === 'paid' ? 'Sent' : 'Rejected'}</span>}
+      </div>))}{!shown.length && <p className="muted" style={{ padding: 18 }}>Nothing here.</p>}</div></div>
+    <h2 style={{ fontSize: 20, margin: '28px 0 6px' }}>Recent swaps</h2>
+    <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Rates come from live prices on the user's screen. A red note means the swap rate looks far from today's market. Look at it before sending that user a withdrawal.</p>
+    <div className="card tbl"><div>{swaps.slice(0, 30).map((w) => { const o = off(w); return (
+      <div key={w.id} className="row" style={{ padding: '12px 18px', borderTop: '1px solid var(--line)', flexWrap: 'wrap', gap: '6px 16px' }}>
+        <div style={{ flex: '1 1 140px' }}><b>{w.username || 'user'}</b><div className="muted" style={{ fontSize: 13 }}>{when(w.created_at)}</div></div>
+        <div className="mono" style={{ flex: '2 1 240px', fontSize: 14 }}>{fQty(w.from_qty)} {w.from_coin} → {fQty(w.to_qty)} {w.to_coin}</div>
+        {o > 0 && <div style={{ color: 'var(--down)', fontWeight: 600, fontSize: 13 }}>Rate is {(o * 100).toFixed(0)}% off today's market. Check this one.</div>}
+      </div>); })}{!swaps.length && <p className="muted" style={{ padding: 18 }}>No swaps yet.</p>}</div></div>
   </>);
 }
 

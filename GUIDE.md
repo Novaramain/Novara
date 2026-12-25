@@ -36,6 +36,13 @@ Sign up a second test account, Deposit, "I've paid", then in Admin > Deposits cl
 - Copy trading here is simulated: the app tracks amounts and profit/loss from live prices, it does not place real orders on markets. Real brokerage needs licences, KYC/AML checks and a regulated liquidity partner. Get legal advice before taking real people's money.
 - The "type the words" check runs in the browser, so it only stops casual bots. Add Cloudflare Turnstile later.
 - Admin "View and edit" shows you a user's account and lets you change balances; it does not log in as them.
-- Wallet connect supports MetaMask and Phantom in the browser.
+- Wallet connect supports Phantom in the browser.
 - Prices come from CoinGecko and open.er-api.com. If unreachable, sample prices are shown and labelled.
 - Demo admin (only when Supabase is not connected): admin@novara.app / admin1234.
+
+
+## Swaps, withdrawals and profit
+- Users can swap any coin they hold into any listed coin at the live price (Swap button).
+- Users can withdraw any coin to their own wallet address. The amount is held at once. In Admin > Withdrawals, send the coins from your wallet, then press Mark as sent (or Reject to refund).
+- In Admin > Users > View and edit, add profit to a user's copied trade. It is paid into their USDT balance and shows as Profit added on their dashboard.
+- If you set up the database before this update, run supabase/update_1.sql once in the Supabase SQL editor.

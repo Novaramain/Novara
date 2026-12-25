@@ -44,6 +44,30 @@ export const local = {
   async getCopies(userId) { return load().copies.filter((c) => c.user_id === userId && c.active); },
   async createCopy({ trader_id, amount, stop_pct }) { const d = load(); const id = localStorage.getItem(S); d.copies.push({ id: d.seq++, user_id: id, trader_id, amount: Number(amount), stop_pct, active: true, created_at: now() }); save(d); },
   async stopCopy(id) { const d = load(); const c = d.copies.find((x) => x.id === id); if (c) c.active = false; save(d); },
+  async swapCoins({ from, to, fromQty, toQty }) {
+    const d = load(); const id = localStorage.getItem(S); const b = (d.balances[id] = d.balances[id] || {});
+    fromQty = Number(fromQty); toQty = Number(toQty);
+    need(from !== to, 'Pick two different coins'); need(fromQty > 0 && toQty > 0, 'Enter an amount'); need((b[from] || 0) >= fromQty, 'Not enough ' + from + ' in your balance');
+    b[from] = (b[from] || 0) - fromQty; b[to] = (b[to] || 0) + toQty;
+    (d.swaps = d.swaps || []).push({ id: d.seq++, user_id: id, from_coin: from, from_qty: fromQty, to_coin: to, to_qty: toQty, created_at: now() }); save(d);
+  },
+  async getSwaps(userId) { const d = load(); return (d.swaps || []).filter((x) => !userId || x.user_id === userId).map((x) => ({ ...x, username: (d.users.find((u) => u.id === x.user_id) || {}).username })).reverse(); },
+  async requestWithdrawal({ asset, qty, address, network }) {
+    const d = load(); const id = localStorage.getItem(S); const b = (d.balances[id] = d.balances[id] || {}); qty = Number(qty);
+    need(qty > 0, 'Enter an amount'); need(address && address.trim().length >= 10, 'Enter the wallet address to send to'); need((b[asset] || 0) >= qty, 'Not enough ' + asset + ' in your balance');
+    b[asset] -= qty; (d.withdrawals = d.withdrawals || []).push({ id: d.seq++, user_id: id, asset, qty, address: address.trim(), network: network || '', status: 'pending', created_at: now() }); save(d);
+  },
+  async getWithdrawals(userId) { const d = load(); return (d.withdrawals || []).filter((x) => !userId || x.user_id === userId).map((x) => ({ ...x, username: (d.users.find((u) => u.id === x.user_id) || {}).username })).reverse(); },
+  async approveWithdrawal(wid) { const d = load(); const w = (d.withdrawals || []).find((x) => x.id === wid); need(w && w.status === 'pending', 'Already handled.'); w.status = 'paid'; d.log.unshift({ text: `Withdrawal sent: ${w.qty} ${w.asset}`, created_at: now() }); save(d); },
+  async rejectWithdrawal(wid) { const d = load(); const w = (d.withdrawals || []).find((x) => x.id === wid); need(w && w.status === 'pending', 'Already handled.'); w.status = 'rejected'; const b = (d.balances[w.user_id] = d.balances[w.user_id] || {}); b[w.asset] = (b[w.asset] || 0) + w.qty; d.log.unshift({ text: `Withdrawal rejected and refunded: ${w.qty} ${w.asset}`, created_at: now() }); save(d); },
+  async addProfit(copyId, amount, note) {
+    const d = load(); const c = d.copies.find((x) => x.id === copyId); need(c, 'Trade not found'); amount = Number(amount); need(amount > 0, 'Enter a profit amount above zero');
+    (d.profits = d.profits || []).push({ id: d.seq++, user_id: c.user_id, copy_id: c.id, trader_id: c.trader_id, amount, note: note || '', seen: false, created_at: now() });
+    const b = (d.balances[c.user_id] = d.balances[c.user_id] || {}); b.USDT = (b.USDT || 0) + amount;
+    const u = d.users.find((y) => y.id === c.user_id); d.log.unshift({ text: `Added $${amount} profit to ${u ? u.username : '?'} (copy #${c.id})`, created_at: now() }); save(d);
+  },
+  async getProfits(userId) { return (load().profits || []).filter((x) => x.user_id === userId).reverse(); },
+  async markProfitsSeen() { const d = load(); const id = localStorage.getItem(S); (d.profits || []).forEach((x) => { if (x.user_id === id) x.seen = true; }); save(d); },
   async getLog() { return load().log.slice(0, 100); },
   async addLog(text) { const d = load(); d.log.unshift({ text, created_at: now() }); save(d); },
 };
