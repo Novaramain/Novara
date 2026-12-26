@@ -56,3 +56,9 @@ What changed (no new SQL is needed):
 - Total balance sits at the top of the dashboard. Markets and Your coins are in neat aligned columns.
 - New pages: /#/markets, /#/copying (Traders I copy, with edit amount and stop loss), /#/history, /#/settings (Profile, Security, Preferences, Wallet).
 - Notification choices, saved withdrawal addresses and the Day/Night/Match device choice are kept in the browser on that device.
+
+### Payment options and amounts
+- Customers only see payment options you have switched on in Admin > Payments. A coin also needs a wallet address before it shows. Anything off or not set up is hidden completely. If nothing is on, the Deposit window says deposits are not open.
+- Nobody gets suggested amounts any more. People type the amount to deposit or to copy a trader with.
+- Admin > Payments > Amount limits: set a minimum and maximum for deposits and for copy trading (USD). The starting minimum is $50. Put 0 for no minimum and leave the maximum empty for no maximum. Press Save changes.
+- These limits are checked in the website. For a hard server-side lock, ask for a database rule.

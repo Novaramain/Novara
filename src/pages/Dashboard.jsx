@@ -28,8 +28,8 @@ export default function Dashboard() {
       const sig = JSON.stringify(b);
       const pf = loadPrefs(user.id);
       if (prev.current !== null) { const o = JSON.parse(prev.current); if (Object.keys(b).some((k) => (b[k] || 0) > (o[k] || 0) + 1e-12)) { const isProfit = pr.some((x) => !x.seen); if (!isProfit || pf.profit) { setRocket(true); say(isProfit ? 'Profit has been added to your account.' : 'Your balance just went up.'); setTimeout(() => setRocket(false), 2800); } } }
-      const ss = JSON.stringify([d.map((x) => x.id + x.status), w.map((x) => x.id + x.status)]);
-      if (seenSig.current !== null && seenSig.current !== ss && pf.money) say('A deposit or withdrawal was updated.');
+      const ss = {}; d.forEach((x) => { ss['d' + x.id] = x.status; }); w.forEach((x) => { ss['w' + x.id] = x.status; });
+      if (seenSig.current !== null && pf.money && Object.keys(ss).some((k) => seenSig.current[k] !== undefined && seenSig.current[k] !== ss[k])) say('A deposit or withdrawal was updated.');
       seenSig.current = ss;
       prev.current = sig; setBal(b); setDeps(d); setCopies(c); setTraders(t); setWds(w); setSwaps(sw); setProfits(pr);
     } catch (e) {}

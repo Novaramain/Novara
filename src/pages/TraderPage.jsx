@@ -9,12 +9,13 @@ import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
 import { tradePnl, totalUsd } from '../lib/calc';
 import { f2, fPrice } from '../lib/assets';
+import { useLimits, checkRange, rangeText } from '../lib/limits';
 
 export default function TraderPage() {
   const { id } = useParams(); const nav = useNavigate();
   const { user, say } = useApp(); const { prices } = usePrices();
   const [t, setT] = useState(null); const [bal, setBal] = useState({}); const [copies, setCopies] = useState([]);
-  const [chart, setChart] = useState(null); const [amt, setAmt] = useState(500); const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
+  const [chart, setChart] = useState(null); const lim = useLimits(); const [amtIn, setAmtIn] = useState(''); const amt = Number(amtIn) || 0; const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
   useEffect(() => { api.getTraders().then((l) => setT(l.find((x) => x.id === id) || false)); }, [id]);
   useEffect(() => { if (user) { api.getBalances(user.id).then(setBal).catch(() => {}); api.getCopies(user.id).then(setCopies).catch(() => {}); } }, [user]);
   if (t === null) return <Page><p className="muted">Loading…</p></Page>;
@@ -23,6 +24,7 @@ export default function TraderPage() {
   const mine = copies.find((c) => c.trader_id === t.id);
   const start = async () => {
     if (!user) return nav('/signup');
+    const bad = checkRange(amt, lim.copy_min, lim.copy_max, 'amount to copy with'); if (bad) return say(bad);
     if (avail < amt) return say('Not enough available balance. Deposit first.');
     setBusy(true);
     try { await api.createCopy({ trader_id: t.id, amount: amt, stop_pct: stop }); say('You are now copying ' + t.name); nav('/app'); } catch (e) { say(e.message); }
@@ -54,9 +56,9 @@ export default function TraderPage() {
         <div className="card pad" style={{ flex: '1 1 320px', maxWidth: 440, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <h2 style={{ fontSize: 26 }}>Copy {t.name}</h2>
           {mine ? <p className="ink2">You are already copying {t.name} with ${f2(mine.amount)}. <Link to="/app" style={{ color: 'var(--brand)', fontWeight: 600 }}>See it on your dashboard</Link>.</p> : (<>
-            <div><div className="label">Amount to copy with</div><div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{[100, 250, 500, 1000].map((v) => <button key={v} className={'pill brand' + (amt === v ? ' on' : '')} onClick={() => setAmt(v)}>${v.toLocaleString('en-US')}</button>)}</div></div>
+            <div><label className="label" htmlFor="cp-amt">Amount to copy with (USD)</label><input id="cp-amt" className="input mono" type="number" min="0" step="any" inputMode="decimal" placeholder="Type your amount" value={amtIn} onChange={(e) => setAmtIn(e.target.value)} />{rangeText(lim.copy_min, lim.copy_max) && <div className="muted" style={{ fontSize: 13, marginTop: 6 }}>{rangeText(lim.copy_min, lim.copy_max)}</div>}</div>
             <div><div className="label">Stop copying if I lose</div><div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{[10, 20, 30].map((v) => <button key={v} className={'pill brand' + (stop === v ? ' on' : '')} onClick={() => setStop(v)}>{v}%</button>)}</div></div>
-            <div className="ink2" style={{ background: 'var(--bg)', borderRadius: 12, padding: '14px 16px', fontSize: 14, lineHeight: 1.5 }}>You copy with <b style={{ color: 'var(--ink)' }}>${f2(amt)}</b>. {user ? <>Available to copy: <b style={{ color: 'var(--ink)' }}>${f2(avail)}</b>.</> : 'Sign up to start.'}</div>
+            <div className="ink2" style={{ background: 'var(--bg)', borderRadius: 12, padding: '14px 16px', fontSize: 14, lineHeight: 1.5 }}>{amt > 0 ? <>You copy with <b style={{ color: 'var(--ink)' }}>${f2(amt)}</b>. </> : 'Type the amount you want to copy with. '}{user ? <>Available to copy: <b style={{ color: 'var(--ink)' }}>${f2(avail)}</b>.</> : 'Sign up to start.'}</div>
             {user && avail < amt ? <Link to="/app" className="btn lg">Deposit to copy</Link> : <button className="btn lg" onClick={start} disabled={busy}>{user ? (busy ? 'Starting…' : 'Start copying') : 'Sign up to copy'}</button>}
           </>)}
           <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>You can lose some or all of the money you copy with. Past results do not predict future ones.</div>

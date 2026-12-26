@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { DEFAULT_LIMITS, normLimits } from '../lib/limits';
 import { Logo, ThemeButton, Avatar, Modal, UploadButton } from '../components/Bits';
 import { api } from '../lib/api';
 import { useApp } from '../App';
@@ -177,16 +178,22 @@ function Traders({ say }) {
 }
 
 function Payments({ say }) {
-  const [pay, setPay] = useState(null);
+  const [pay, setPay] = useState(null); const [lim, setLim] = useState(normLimits());
+  useEffect(() => { api.getSetting('limits', DEFAULT_LIMITS).then((x) => setLim(normLimits(x))).catch(() => {}); }, []);
   useEffect(() => { api.getSetting('pay', DEFAULT_PAY).then((p) => setPay({ coins: { ...DEFAULT_PAY.coins, ...(p.coins || {}) }, methods: { ...DEFAULT_PAY.methods, ...(p.methods || {}) } })); }, []);
   if (!pay) return <p className="muted">Loading…</p>;
   const setCoin = (c, k, v) => setPay({ ...pay, coins: { ...pay.coins, [c]: { ...pay.coins[c], [k]: v } } });
   const setMeth = (m, k, v) => setPay({ ...pay, methods: { ...pay.methods, [m]: { ...pay.methods[m], [k]: v } } });
-  const save = async () => { try { await api.setSetting('pay', pay); await api.addLog('Updated payment settings'); say('Payment settings saved'); } catch (e) { say(e.message); } };
+  const save = async () => { try { await api.setSetting('pay', pay); await api.setSetting('limits', lim); await api.addLog('Updated payment settings and amount limits'); say('Payment settings saved'); } catch (e) { say(e.message); } };
   return (<>
     <div className="between"><h1 style={{ fontSize: 30 }}>Payments</h1><button className="btn" onClick={save}>Save changes</button></div>
     <p className="ink2">Paste your own wallet address for each coin. Customers will send funds there. Double check every character: a wrong address means lost money.</p>
-    <h2 style={{ fontSize: 20, margin: '18px 0 10px' }}>Crypto wallets</h2>
+    <h2 style={{ fontSize: 20, margin: '18px 0 6px' }}>Amount limits (USD)</h2>
+    <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>People type their own amounts. Set the smallest and biggest allowed. Put 0 for no minimum and leave the maximum empty for no maximum.</p>
+    <div className="card" style={{ padding: 16, display: 'grid', gap: 14, gridTemplateColumns: 'repeat(auto-fit,minmax(150px,1fr))' }}>
+      {[['dep_min', 'Deposit: minimum'], ['dep_max', 'Deposit: maximum'], ['copy_min', 'Copy trading: minimum'], ['copy_max', 'Copy trading: maximum']].map(([k, l]) => <div key={k}><label className="label" htmlFor={'lim-' + k}>{l}</label><input id={'lim-' + k} className="input mono" type="number" min="0" step="any" value={lim[k]} placeholder={k.endsWith('max') ? 'No maximum' : '0'} onChange={(e) => setLim({ ...lim, [k]: e.target.value })} /></div>)}
+    </div>
+    <h2 style={{ fontSize: 20, margin: '24px 0 10px' }}>Crypto wallets</h2>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{DEPOSIT_COINS.map((c) => (
       <div key={c} className="card" style={{ padding: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <div style={{ flex: '0 0 70px', fontWeight: 700 }}>{c}</div>
@@ -194,7 +201,7 @@ function Payments({ say }) {
         <div style={{ flex: '2 1 260px' }}><label className="label">Wallet address</label><input className="input mono" value={pay.coins[c].addr} placeholder="paste address" onChange={(e) => setCoin(c, 'addr', e.target.value.trim())} /></div>
         <Switch on={pay.coins[c].on} set={(v) => setCoin(c, 'on', v)} label={'Turn ' + c + ' on or off'} />
       </div>))}</div>
-    <h2 style={{ fontSize: 20, margin: '24px 0 10px' }}>Other ways to pay (off by default)</h2>
+    <h2 style={{ fontSize: 20, margin: '24px 0 10px' }}>Other ways to pay (off by default: customers only see the ones you switch on)</h2>
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>{Object.keys(pay.methods).map((m) => (
       <div key={m} className="card" style={{ padding: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
         <div style={{ flex: '0 0 170px' }}><b>{pay.methods[m].name}</b><div className="muted" style={{ fontSize: 13 }}>{pay.methods[m].desc}</div></div>

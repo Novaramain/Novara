@@ -9,16 +9,17 @@ import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
 import { buildCopies, totalUsd } from '../lib/calc';
 import { f2 } from '../lib/assets';
+import { useLimits, checkRange, rangeText } from '../lib/limits';
 
 const sgn = (v) => (v >= 0 ? '+' : '−') + '$' + f2(Math.abs(v));
 const day = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '');
 
 function EditCopy({ c, avail, onClose, onSaved, say }) {
   const [amt, setAmt] = useState(String(c.amount)); const [stop, setStop] = useState(c.stop_pct || 20); const [busy, setBusy] = useState(false);
-  const room = avail + c.amount;
+  const room = avail + c.amount; const lim = useLimits();
   const save = async () => {
     const n = Number(amt);
-    if (!(n >= 10)) return say('Enter at least $10.');
+    const bad = checkRange(n, lim.copy_min, lim.copy_max, 'amount to copy with'); if (bad) return say(bad);
     if (n > room + 1e-9) return say('You can copy with at most $' + f2(room) + '. Deposit more first.');
     setBusy(true);
     try { await api.updateCopy(c.id, { amount: n, stop_pct: stop }); say('Saved'); onSaved(); onClose(); } catch (e) { say(e.message); }
@@ -28,8 +29,7 @@ function EditCopy({ c, avail, onClose, onSaved, say }) {
     <Modal title={'Your copy of ' + c.t.name} onClose={onClose} max={440}>
       <div><label className="label" htmlFor="ce-amt">Amount to copy with (USD)</label>
         <input id="ce-amt" className="input mono" type="number" min="10" step="any" value={amt} onChange={(e) => setAmt(e.target.value)} />
-        <div className="row" style={{ flexWrap: 'wrap', gap: 8, marginTop: 8 }}>{[100, 250, 500, 1000].filter((v) => v <= room).map((v) => <button key={v} className="pill" onClick={() => setAmt(String(v))}>${v.toLocaleString('en-US')}</button>)}</div>
-        <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>You can use up to ${f2(room)} on this copy.</div></div>
+        <div className="muted" style={{ fontSize: 13, marginTop: 8 }}>You can use up to ${f2(room)} on this copy.{rangeText(lim.copy_min, lim.copy_max) ? ' ' + rangeText(lim.copy_min, lim.copy_max) + '.' : ''}</div></div>
       <div><div className="label">Stop copying if I lose</div><div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{[10, 20, 30].map((v) => <button key={v} className={'pill brand' + (stop === v ? ' on' : '')} onClick={() => setStop(v)}>{v}%</button>)}</div></div>
       <button className="btn lg" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save changes'}</button>
     </Modal>);
