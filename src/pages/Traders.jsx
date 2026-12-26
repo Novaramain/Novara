@@ -5,8 +5,10 @@ import { Page } from '../components/Shell';
 import CoinIcon from '../components/Coin';
 import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
+import { usePeriod } from '../lib/period';
 
 export default function Traders() {
+  const period = usePeriod();
   const [list, setList] = useState([]); const [tab, setTab] = useState('All'); const [loading, setLoading] = useState(true); const [chart, setChart] = useState(null);
   useEffect(() => { api.getTraders().then((t) => { setList(t); setLoading(false); }).catch(() => setLoading(false)); }, []);
   const shown = list.filter((t) => tab === 'All' || t.market === tab);
@@ -26,7 +28,7 @@ export default function Traders() {
               <span style={{ fontSize: 13, fontWeight: 600, padding: '6px 12px', borderRadius: 999, background: 'var(--tint)', color: 'var(--brand)', whiteSpace: 'nowrap' }}>{t.market}</span>
             </div>
             <div className="row" style={{ gap: 28, flexWrap: 'wrap' }}>
-              <div><div className="muted" style={{ fontSize: 13 }}>12 months</div><div className={Number(t.gain) >= 0 ? 'up' : 'down'} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{Number(t.gain) >= 0 ? '+' : '−'}{Math.abs(Number(t.gain)).toFixed(1)}%</div></div>
+              <div><div className="muted" style={{ fontSize: 13 }}>{period}</div><div className={Number(t.gain) >= 0 ? 'up' : 'down'} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{Number(t.gain) >= 0 ? '+' : '−'}{Math.abs(Number(t.gain)).toFixed(1)}%</div></div>
               <div><div className="muted" style={{ fontSize: 13 }}>Risk</div><div style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{t.risk}<span className="muted" style={{ fontSize: 15, fontWeight: 500 }}> / 10</span></div></div>
               <div><div className="muted" style={{ fontSize: 13 }}>Copiers</div><div style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 30, fontWeight: 700 }}>{Number(t.copiers).toLocaleString('en-US')}</div></div>
             </div>

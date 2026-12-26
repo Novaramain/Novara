@@ -9,6 +9,7 @@ import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
 import { buildCopies, totalUsd } from '../lib/calc';
 import { f2 } from '../lib/assets';
+import { usePeriod } from '../lib/period';
 import { useLimits, checkRange, rangeText } from '../lib/limits';
 
 const sgn = (v) => (v >= 0 ? '+' : '−') + '$' + f2(Math.abs(v));
@@ -36,7 +37,7 @@ function EditCopy({ c, avail, onClose, onSaved, say }) {
 }
 
 export default function Copying() {
-  const { user, say } = useApp(); const { prices } = usePrices();
+  const { user, say } = useApp(); const { prices } = usePrices(); const period = usePeriod();
   const [data, setData] = useState(null); const [chart, setChart] = useState(null); const [edit, setEdit] = useState(null);
   const load = useCallback(async () => {
     try { const [b, c, t, p] = await Promise.all([api.getBalances(user.id), api.getCopies(user.id), api.getTraders(), api.getProfits(user.id).catch(() => [])]); setData({ b, c, t, p }); } catch (e) { setData({ b: {}, c: [], t: [], p: [] }); }
@@ -67,7 +68,7 @@ export default function Copying() {
                 <div style={{ minWidth: 0 }}><div style={{ fontFamily: "'Bricolage Grotesque'", fontWeight: 700, fontSize: 22 }}>{t.name}</div><div className="muted" style={{ fontSize: 14 }}>{t.handle} · {t.market}</div><div className="ink2" style={{ fontSize: 14, marginTop: 4, lineHeight: 1.4 }}>{t.bio}</div></div>
               </div>
               <div className="row" style={{ gap: 22 }}>
-                {[['12 months', (Number(t.gain) >= 0 ? '+' : '−') + Math.abs(Number(t.gain)).toFixed(1) + '%', Number(t.gain) >= 0 ? 'up' : 'down'], ['Risk', t.risk + '/10', ''], ['Copiers', Number(t.copiers).toLocaleString('en-US'), '']].map(([a, b, k]) => <div key={a} style={{ textAlign: 'right' }}><div className="muted" style={{ fontSize: 12 }}>{a}</div><div className={'mono ' + k} style={{ fontSize: 17 }}>{b}</div></div>)}
+                {[[period, (Number(t.gain) >= 0 ? '+' : '−') + Math.abs(Number(t.gain)).toFixed(1) + '%', Number(t.gain) >= 0 ? 'up' : 'down'], ['Risk', t.risk + '/10', ''], ['Copiers', Number(t.copiers).toLocaleString('en-US'), '']].map(([a, b, k]) => <div key={a} style={{ textAlign: 'right' }}><div className="muted" style={{ fontSize: 12 }}>{a}</div><div className={'mono ' + k} style={{ fontSize: 17 }}>{b}</div></div>)}
               </div>
             </div>
             <div style={{ background: 'var(--bg)', borderRadius: 14, padding: '14px 18px' }}>

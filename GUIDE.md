@@ -67,3 +67,7 @@ What changed (no new SQL is needed):
 - A Santa hat on the logo, snow, floating Santa hats, twinkling lights and Santa's sleigh flying across now and then. They sit on every page and never block a tap or click.
 - They switch themselves off after 6 January 2027. To change that date, edit FESTIVE_UNTIL in src/config.js (use '' to turn them off straight away).
 - Each person can also turn them off in Settings > Preferences > Christmas.
+
+### Period shown next to each trader's gain
+- It now says "24 hours" instead of "12 months". Change it any time in Admin > Traders > "Period shown next to each trader's gain" (for example 7 days or 30 days) and press Save period. It updates on the home page, trader list, trader page and Traders I copy.
+- This is only the label. Open each trader and set their "Gain over the period (%)" so the number matches the period.

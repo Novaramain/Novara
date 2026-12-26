@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { DEFAULT_LIMITS, normLimits } from '../lib/limits';
+import { DEFAULT_PERIOD } from '../lib/period';
 import { Logo, ThemeButton, Avatar, Modal, UploadButton } from '../components/Bits';
 import { api } from '../lib/api';
 import { useApp } from '../App';
@@ -142,7 +143,9 @@ function Withdrawals({ say }) {
 }
 
 function Traders({ say }) {
-  const [list, setList] = useState([]); const [ed, setEd] = useState(null);
+  const [list, setList] = useState([]); const [ed, setEd] = useState(null); const [period, setPeriod] = useState(DEFAULT_PERIOD);
+  useEffect(() => { api.getSetting('period', DEFAULT_PERIOD).then((v) => { if (typeof v === 'string' && v.trim()) setPeriod(v); }).catch(() => {}); }, []);
+  const savePeriod = async () => { const v = period.trim(); if (!v) return say('Type the period, for example 24 hours.'); try { await api.setSetting('period', v); await api.addLog('Changed the results period to ' + v); say('Saved. Visitors now see "' + v + '".'); } catch (e) { say(e.message); } };
   const load = useCallback(() => api.getTraders().then(setList), []);
   useEffect(() => { load(); }, [load]);
   const blank = { id: 't' + Date.now().toString(36), name: '', handle: '@', market: 'Crypto', gain: 0, risk: 5, copiers: 0, photo: '', bio: '', trades: [] };
@@ -151,6 +154,11 @@ function Traders({ say }) {
   const setTrade = (i, k, v) => setEd({ ...ed, trades: ed.trades.map((t, j) => (j === i ? { ...t, [k]: v } : t)) });
   return (<>
     <div className="between"><h1 style={{ fontSize: 30 }}>Traders</h1><button className="btn" onClick={() => setEd(blank)}>Add trader</button></div>
+    <div className="card pad" style={{ marginTop: 16, display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'flex-end' }}>
+      <div style={{ flex: '1 1 220px' }}><label className="label" htmlFor="per">Period shown next to each trader's gain</label><input id="per" className="input" value={period} placeholder="For example 24 hours, 7 days, 30 days" onChange={(e) => setPeriod(e.target.value)} /></div>
+      <button className="btn" onClick={savePeriod}>Save period</button>
+      <p className="muted" style={{ flexBasis: '100%', margin: 0, fontSize: 13, lineHeight: 1.5 }}>This is only the label. Open each trader and set their gain (%) to match this period.</p>
+    </div>
     <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(min(260px,100%),1fr))', gap: 14, marginTop: 16 }}>{list.map((t) => (
       <div key={t.id} className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><div className="row"><Avatar src={t.photo} name={t.name} size={48} /><div><b>{t.name}</b><div className="muted" style={{ fontSize: 13 }}>{t.market} · {t.gain}%</div></div></div><button className="btn sm line" onClick={() => setEd(JSON.parse(JSON.stringify(t)))}>Edit</button></div>))}</div>
     {ed && <Modal title={ed.name ? 'Edit ' + ed.name : 'New trader'} onClose={() => setEd(null)} max={620}>
@@ -159,7 +167,7 @@ function Traders({ say }) {
         <div><label className="label">Name</label><input className="input" value={ed.name} onChange={up('name')} /></div>
         <div><label className="label">Handle</label><input className="input" value={ed.handle} onChange={up('handle')} /></div>
         <div><label className="label">Market</label><select className="input" value={ed.market} onChange={up('market')}>{['Crypto', 'Meme coins', 'Forex'].map((m) => <option key={m}>{m}</option>)}</select></div>
-        <div><label className="label">12-month gain (%)</label><input className="input" type="number" step="any" value={ed.gain} onChange={up('gain')} /></div>
+        <div><label className="label">Gain over the period (%)</label><input className="input" type="number" step="any" value={ed.gain} onChange={up('gain')} /></div>
         <div><label className="label">Risk (1 to 10)</label><input className="input" type="number" min="1" max="10" value={ed.risk} onChange={up('risk')} /></div>
         <div><label className="label">Copiers</label><input className="input" type="number" min="0" value={ed.copiers} onChange={up('copiers')} /></div>
       </div>

@@ -9,10 +9,11 @@ import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
 import { tradePnl, totalUsd } from '../lib/calc';
 import { f2, fPrice } from '../lib/assets';
+import { usePeriod } from '../lib/period';
 import { useLimits, checkRange, rangeText } from '../lib/limits';
 
 export default function TraderPage() {
-  const { id } = useParams(); const nav = useNavigate();
+  const { id } = useParams(); const nav = useNavigate(); const period = usePeriod();
   const { user, say } = useApp(); const { prices } = usePrices();
   const [t, setT] = useState(null); const [bal, setBal] = useState({}); const [copies, setCopies] = useState([]);
   const [chart, setChart] = useState(null); const lim = useLimits(); const [amtIn, setAmtIn] = useState(''); const amt = Number(amtIn) || 0; const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
@@ -39,7 +40,7 @@ export default function TraderPage() {
             <div><h1 style={{ fontSize: 'clamp(28px,6vw,40px)', letterSpacing: '-.02em' }}>{t.name}</h1><div className="muted">{t.handle} · {t.market}</div><p className="ink2" style={{ margin: '6px 0 0', maxWidth: 520 }}>{t.bio}</p></div>
           </div>
           <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(130px,100%),1fr))', gap: 12 }}>
-            {[['12 months', (Number(t.gain) >= 0 ? '+' : '−') + Math.abs(Number(t.gain)).toFixed(1) + '%', Number(t.gain) >= 0 ? 'up' : 'down'], ['Risk score', t.risk + ' / 10', ''], ['Copiers', Number(t.copiers).toLocaleString('en-US'), '']].map(([a, b, c]) => <div key={a} className="card" style={{ padding: 16, borderRadius: 14 }}><div className="muted" style={{ fontSize: 13 }}>{a}</div><div className={c} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 28, fontWeight: 700 }}>{b}</div></div>)}
+            {[[period, (Number(t.gain) >= 0 ? '+' : '−') + Math.abs(Number(t.gain)).toFixed(1) + '%', Number(t.gain) >= 0 ? 'up' : 'down'], ['Risk score', t.risk + ' / 10', ''], ['Copiers', Number(t.copiers).toLocaleString('en-US'), '']].map(([a, b, c]) => <div key={a} className="card" style={{ padding: 16, borderRadius: 14 }}><div className="muted" style={{ fontSize: 13 }}>{a}</div><div className={c} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 28, fontWeight: 700 }}>{b}</div></div>)}
           </div>
           <div className="card" style={{ padding: '8px 24px 12px' }}>
             <div className="between" style={{ padding: '18px 0 10px' }}><h2 style={{ fontSize: 24 }}>Open trades right now</h2><span className="muted" style={{ fontSize: 13 }}>Tap a trade to see its chart</span></div>

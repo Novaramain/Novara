@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Nav, Avatar } from '../components/Bits';
 import CoinIcon from '../components/Coin';
+import { usePeriod } from '../lib/period';
 import { ALL_MARKETS, COINS, f2, fPrice } from '../lib/assets';
 import { usePrices } from '../lib/prices';
 import { api } from '../lib/api';
@@ -20,7 +21,7 @@ function useReveal() {
 const Reveal = ({ children, style, className = '' }) => { const r = useReveal(); return <div ref={r} className={'reveal ' + className} style={style}>{children}</div>; };
 
 export default function Home() {
-  const { prices } = usePrices();
+  const { prices } = usePrices(); const period = usePeriod();
   const [amount, setAmount] = useState(500);
   const [traders, setTraders] = useState([]); const [chart, setChart] = useState(null);
   useEffect(() => { api.getTraders().then(setTraders).catch(() => {}); }, []);
@@ -55,7 +56,7 @@ export default function Home() {
             <div style={{ flex: '1 1 400px', maxWidth: 520, position: 'relative', minHeight: 470 }}>
               <div className="float1 dark" style={{ position: 'absolute', left: 0, right: 30, top: 0, borderRadius: 24, padding: 26, display: 'flex', flexDirection: 'column', gap: 16, boxShadow: '0 30px 60px -28px rgba(0,0,0,.6)' }}>
                 <div className="between"><div className="row"><Avatar src={maya && maya.photo} name="Maya Reyes" size={46} /><div><div style={{ fontWeight: 600, fontSize: 17 }}>{maya ? maya.name : 'Maya Reyes'}</div><div style={{ fontSize: 14, color: '#A9C4B6' }}>{maya ? maya.handle : '@maya_swings'}</div></div></div><span className="row" style={{ gap: 8, fontSize: 13, color: '#A9C4B6' }}><i className="live-dot" style={{ background: '#5FE3A1' }} />Trading now</span></div>
-                <div className="row" style={{ alignItems: 'flex-end', gap: 24 }}><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>12 months</div><div className="mono" style={{ fontSize: 34, color: '#5FE3A1' }}>+{maya ? Number(maya.gain).toFixed(1) : '38.4'}%</div></div><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>Copiers</div><div className="mono" style={{ fontSize: 34 }}>{maya ? Number(maya.copiers).toLocaleString('en-US') : '2,184'}</div></div></div>
+                <div className="row" style={{ alignItems: 'flex-end', gap: 24 }}><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>{period}</div><div className="mono" style={{ fontSize: 34, color: '#5FE3A1' }}>+{maya ? Number(maya.gain).toFixed(1) : '38.4'}%</div></div><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>Copiers</div><div className="mono" style={{ fontSize: 34 }}>{maya ? Number(maya.copiers).toLocaleString('en-US') : '2,184'}</div></div></div>
                 <svg viewBox="0 0 400 80" width="100%" height="80" role="img" aria-label="Line going up over a year"><path className="draw" pathLength="1" d="M0 66 L36 60 L72 64 L108 48 L144 52 L180 36 L216 42 L252 26 L288 30 L324 16 L360 20 L400 6" fill="none" stroke="#5FE3A1" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" /></svg>
               </div>
               <div className="coin float2" aria-hidden="true" style={{ right: -6, top: -18, background: 'transparent', boxShadow: 'none' }}><CoinIcon sym="BTC" size={52} /></div>
