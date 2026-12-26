@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import CoinIcon from './Coin';
 import { Modal } from './Bits';
 import { usePrices } from '../lib/prices';
 import { ALL_MARKETS, coinMeta, fPrice } from '../lib/assets';
@@ -65,7 +66,7 @@ export default function ChartModal({ sym, entry, side, onClose }) {
   return (
     <Modal title={sym} onClose={onClose} max={720}>
       <div className="between" style={{ alignItems: 'flex-end' }}>
-        <div><div className="muted" style={{ fontSize: 14 }}>{m.name}</div><div className="mono" style={{ fontSize: 30 }}>${fPrice(now)}</div></div>
+        <div className="row" style={{ gap: 12 }}><CoinIcon sym={sym} size={44} /><div><div className="muted" style={{ fontSize: 14 }}>{m.name}</div><div className="mono" style={{ fontSize: 30 }}>${fPrice(now)}</div></div></div>
         <div className={'mono ' + (chg >= 0 ? 'up' : 'down')} style={{ fontSize: 16 }}>{chg >= 0 ? '+' : '−'}{Math.abs(chg).toFixed(2)}% <span className="muted" style={{ fontSize: 13 }}>24h</span></div>
       </div>
       <div className="row" style={{ gap: 8 }}>{ranges.map(([n, d]) => <button key={n} className={'pill' + (days === d ? ' on' : '')} onClick={() => setDays(d)}>{n}</button>)}</div>

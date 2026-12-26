@@ -44,6 +44,7 @@ export const supa = {
   async getCopies(userId) { return (ok(await sb.from('copies').select('*').eq('user_id', userId).eq('active', true)) || []).map((c) => ({ ...c, amount: Number(c.amount) })); },
   async createCopy({ trader_id, amount, stop_pct }) { const { data: s } = await sb.auth.getSession(); ok(await sb.from('copies').insert({ user_id: s.session.user.id, trader_id, amount: Number(amount), stop_pct })); },
   async stopCopy(id) { ok(await sb.from('copies').update({ active: false }).eq('id', id)); },
+  async updateCopy(id, { amount, stop_pct }) { ok(await sb.from('copies').update({ amount: Number(amount), stop_pct: Number(stop_pct) }).eq('id', id)); },
   async swapCoins({ from, to, fromQty, toQty }) { ok(await sb.rpc('swap_coins', { from_coin: from, to_coin: to, from_qty: Number(fromQty), to_qty: Number(toQty) })); },
   async getSwaps(userId) {
     let q = sb.from('swaps').select('id,user_id,from_coin,from_qty,to_coin,to_qty,created_at,profiles(username)').order('created_at', { ascending: false }).limit(100);

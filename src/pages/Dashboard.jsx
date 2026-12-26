@@ -1,6 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Nav, Avatar, Rocket, UploadButton } from '../components/Bits';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Avatar, Rocket } from '../components/Bits';
+import { Page } from '../components/Shell';
+import CoinIcon from '../components/Coin';
+import MarketsCard from '../components/Markets';
+import { loadPrefs } from '../lib/prefs';
 import { DepositModal, WalletModal } from '../components/Deposit';
 import { SwapModal, WithdrawModal } from '../components/Money';
 import ChartModal from '../components/ChartModal';
@@ -8,28 +12,29 @@ import { api } from '../lib/api';
 import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
 import { ALL_MARKETS, coinMeta, f2, fPrice, fQty } from '../lib/assets';
-import { totalUsd, traderPnl, tradePnl } from '../lib/calc';
-
-function Spark({ up, seed }) {
-  let d = ''; for (let j = 0; j < 16; j++) { const y = 12 - (up ? 1 : -1) * (j - 8) * 0.5 + Math.sin(j * 0.9 + seed * 1.7) * 4; d += (j ? ' L' : 'M') + ((j * 64) / 15).toFixed(1) + ' ' + Math.max(2, Math.min(22, y)).toFixed(1); }
-  return <svg width="64" height="24" viewBox="0 0 64 24" aria-hidden="true" style={{ flex: 'none' }}><path d={d} fill="none" stroke={up ? 'var(--up)' : 'var(--down)'} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" /></svg>;
-}
+import { totalUsd, buildCopies } from '../lib/calc';
 
 export default function Dashboard() {
   const { user, setUser, say } = useApp(); const { prices, live } = usePrices();
   const [bal, setBal] = useState({}); const [wds, setWds] = useState([]); const [swaps, setSwaps] = useState([]); const [profits, setProfits] = useState([]); const [swapFrom, setSwapFrom] = useState(''); const [chart, setChart] = useState(null); const [deps, setDeps] = useState([]); const [copies, setCopies] = useState([]); const [traders, setTraders] = useState([]);
   const [mkt, setMkt] = useState('All'); const [modal, setModal] = useState(''); const [rocket, setRocket] = useState(false);
-  const prev = useRef(null);
+  const prev = useRef(null); const seenSig = useRef(null); const flagged = useRef({});
+  const [sp, setSp] = useSearchParams();
 
   const load = useCallback(async () => {
     try {
       const [b, d, c, t, w, sw, pr] = await Promise.all([api.getBalances(user.id), api.getDeposits(user.id), api.getCopies(user.id), api.getTraders(),
         api.getWithdrawals(user.id).catch(() => []), api.getSwaps(user.id).catch(() => []), api.getProfits(user.id).catch(() => [])]);
       const sig = JSON.stringify(b);
-      if (prev.current !== null) { const o = JSON.parse(prev.current); if (Object.keys(b).some((k) => (b[k] || 0) > (o[k] || 0) + 1e-12)) { setRocket(true); say(pr.some((x) => !x.seen) ? 'Profit has been added to your account.' : 'Your balance just went up.'); setTimeout(() => setRocket(false), 2800); } }
+      const pf = loadPrefs(user.id);
+      if (prev.current !== null) { const o = JSON.parse(prev.current); if (Object.keys(b).some((k) => (b[k] || 0) > (o[k] || 0) + 1e-12)) { const isProfit = pr.some((x) => !x.seen); if (!isProfit || pf.profit) { setRocket(true); say(isProfit ? 'Profit has been added to your account.' : 'Your balance just went up.'); setTimeout(() => setRocket(false), 2800); } } }
+      const ss = JSON.stringify([d.map((x) => x.id + x.status), w.map((x) => x.id + x.status)]);
+      if (seenSig.current !== null && seenSig.current !== ss && pf.money) say('A deposit or withdrawal was updated.');
+      seenSig.current = ss;
       prev.current = sig; setBal(b); setDeps(d); setCopies(c); setTraders(t); setWds(w); setSwaps(sw); setProfits(pr);
     } catch (e) {}
   }, [user.id, say]);
+  useEffect(() => { const d = sp.get('do'); if (d === 'deposit' || d === 'swap' || d === 'withdraw') { setSwapFrom(''); setModal(d); setSp({}, { replace: true }); } }, [sp]); // eslint-disable-line
   useEffect(() => { load(); const i = setInterval(load, 4000); return () => clearInterval(i); }, [load]);
   const afterMove = async () => { prev.current = null; await load(); };
   const seenAll = async () => { try { await api.markProfitsSeen(); load(); } catch (e) { say(e.message); } };
@@ -38,14 +43,9 @@ export default function Dashboard() {
   const used = copies.reduce((a, c) => a + c.amount, 0);
   const holdings = Object.keys(bal).filter((k) => bal[k] > 0);
   const dayPnl = holdings.reduce((a, k) => { const p = prices[k] || { price: 1, chg: 0 }; const usd = bal[k] * p.price; return a + (usd - usd / (1 + p.chg / 100)); }, 0);
-  const myCopies = copies.map((c) => {
-    const t = traders.find((x) => x.id === c.trader_id); const pct = t ? traderPnl(t, prices) : 0;
-    const sizeSum = t ? (t.trades || []).reduce((a, x) => a + Number(x.size || 0), 0) || 1 : 1;
-    const lines = t ? (t.trades || []).map((x) => { const r = tradePnl(x, prices); const alloc = (c.amount * Number(x.size || 0)) / sizeSum; return { ...x, now: r.now, pct: r.pct, alloc, usd: (alloc * r.pct) / 100 }; }) : [];
-    const added = profits.filter((x) => x.copy_id === c.id).reduce((a, x) => a + x.amount, 0);
-    return { ...c, t, pct, pnl: (c.amount * pct) / 100, lines, added };
-  }).filter((c) => c.t);
+  const myCopies = buildCopies(copies, traders, profits, prices);
   const copyPnl = myCopies.reduce((a, c) => a + c.pnl + c.added, 0);
+  useEffect(() => { const pf = loadPrefs(user.id); if (!pf.big) return; myCopies.forEach((c) => { const dir = c.pct >= 10 ? 'up' : c.pct <= -10 ? 'down' : ''; if (dir && flagged.current[c.id] !== dir) { flagged.current[c.id] = dir; if (flagged.current.on) say('Your copy of ' + c.t.name + ' is ' + dir + ' ' + Math.abs(c.pct).toFixed(1) + '%.'); } else if (!dir) flagged.current[c.id] = ''; }); flagged.current.on = true; }, [myCopies.map((c) => c.id + ':' + c.pct.toFixed(1)).join('|')]); // eslint-disable-line
   const unseen = profits.filter((x) => !x.seen); const unseenSum = unseen.reduce((a, x) => a + x.amount, 0);
   const availUsd = Math.max(0, total - used);
   const nameOf = (id) => (traders.find((x) => x.id === id) || {}).name || 'a trader';
@@ -54,25 +54,11 @@ export default function Dashboard() {
   const list = ALL_MARKETS.filter((m) => mkt === 'All' || (mkt === 'Crypto' && m.kind === 'crypto') || (mkt === 'Forex' && m.kind === 'forex'));
 
   const setWallet = async (w) => { try { setUser(await api.updateProfile({ wallet: w })); say('Wallet connected'); } catch (e) { say(e.message); } };
-  const setAvatar = async (a) => { try { setUser(await api.updateProfile({ avatar: a })); say('Photo saved'); } catch (e) { say(e.message); } };
 
   return (
-    <div className="wrap">
+    <Page>
       <Rocket on={rocket} />
-      <Nav />
-      <h1 style={{ fontSize: 'clamp(28px,6vw,40px)', letterSpacing: '-.02em', padding: '12px 0 20px' }}>Hey {user.username}.</h1>
-      {!wallet && (
-        <div className="between" style={{ background: 'var(--tint)', border: '1.5px solid var(--brand)', borderRadius: 20, padding: '22px 26px', marginBottom: 20 }}>
-          <div style={{ flex: '1 1 280px' }}><h2 style={{ fontSize: 22 }}>Connect your wallet</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>Link your Phantom wallet to your account. To fund your account, use Deposit.</p></div>
-          <button className="btn lg" onClick={() => setModal('wallet')}>Connect wallet</button>
-        </div>)}
-
-      {unseen.length > 0 && (
-        <div className="between" style={{ background: 'var(--tint)', border: '1.5px solid var(--up)', borderRadius: 20, padding: '18px 24px', marginBottom: 20 }} role="status">
-          <div style={{ flex: '1 1 260px' }}><h2 style={{ fontSize: 20, color: 'var(--up)' }}>Profit added: +${f2(unseenSum)}</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>{unseen.length === 1 ? 'It was paid into your USDT balance for your copy of ' + nameOf(unseen[0].trader_id) + '.' : unseen.length + ' profit payments were paid into your USDT balance.'}{unseen[0].note ? ' "' + unseen[0].note + '"' : ''}</p></div>
-          <button className="btn" onClick={seenAll}>Got it</button>
-        </div>)}
-
+      <h1 style={{ fontSize: 'clamp(28px,6vw,40px)', letterSpacing: '-.02em', padding: '28px 0 20px' }}>Hey {user.username}.</h1>
       <div className="dark shine" style={{ borderRadius: 24, padding: 'clamp(20px,4vw,32px)', display: 'flex', flexWrap: 'wrap', gap: '20px 32px', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 20 }}>
         <div><div style={{ fontSize: 14, color: '#A9C4B6' }}>Total balance</div><div className="mono" style={{ fontSize: 'clamp(34px,8vw,54px)', color: '#5FE3A1', marginTop: 4 }}>${f2(total)}</div>
           <div className="row" style={{ gap: 8, marginTop: 6, fontSize: 15, flexWrap: 'wrap' }}><span className="mono" style={{ color: dayPnl >= 0 ? '#5FE3A1' : '#FF8A80' }}>{dayPnl >= 0 ? '+' : '−'}${f2(Math.abs(dayPnl))}</span><span style={{ color: '#A9C4B6' }}>today</span>{myCopies.length > 0 && <><span style={{ color: '#A9C4B6' }}>·</span><span className="mono" style={{ color: copyPnl >= 0 ? '#5FE3A1' : '#FF8A80' }}>{copyPnl >= 0 ? '+' : '−'}${f2(Math.abs(copyPnl))}</span><span style={{ color: '#A9C4B6' }}>on copied trades</span></>}</div>
@@ -80,31 +66,32 @@ export default function Dashboard() {
         <div className="row" style={{ flexWrap: 'wrap' }}><button className="btn lg" style={{ background: '#5FE3A1', color: '#04140D' }} onClick={() => setModal('deposit')}>Deposit</button><button className="btn lg ghost" style={{ color: '#fff', borderColor: '#2B5A45' }} onClick={() => { setSwapFrom(''); setModal('swap'); }}>Swap</button><button className="btn lg ghost" style={{ color: '#fff', borderColor: '#2B5A45' }} onClick={() => setModal('withdraw')}>Withdraw</button><Link to="/traders" className="btn lg ghost" style={{ color: '#fff', borderColor: '#2B5A45' }}>Find a trader</Link></div>
       </div>
 
-      <div className="card" style={{ padding: '6px 22px 18px', marginBottom: 20 }}>
-        <div className="between" style={{ padding: '18px 0 12px' }}>
-          <div className="row"><h2 style={{ fontSize: 22 }}>Markets</h2><span className="row muted" style={{ gap: 8, fontSize: 13 }}><i className="live-dot" />{live ? 'Live prices in USD' : 'Sample prices (live feed unavailable)'}</span></div>
-          <div className="row" style={{ gap: 8 }}>{['All', 'Crypto', 'Forex'].map((n) => <button key={n} className={'pill' + (mkt === n ? ' on' : '')} onClick={() => setMkt(n)}>{n}</button>)}</div>
-        </div>
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))', gap: '0 28px' }}>
-          {list.map((m, i) => { const p = prices[m.sym] || { price: m.base, chg: 0 }; return (
-            <div key={m.sym} className="row" role="button" tabIndex={0} aria-label={'Open ' + m.sym + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: m.sym }); }} onClick={() => setChart({ sym: m.sym })} style={{ padding: '12px 0', borderTop: '1px solid var(--line)', cursor: 'pointer' }}>
-              <div className="avatar" style={{ width: 40, height: 40, background: m.color, fontSize: 11 }}>{m.sym.includes('/') ? m.sym.split('/')[0] : m.sym.slice(0, 4)}</div>
-              <div style={{ flex: '1 1 0', minWidth: 0 }}><div style={{ fontWeight: 600 }}>{m.sym}</div><div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div></div>
-              <Spark up={p.chg >= 0} seed={i} />
-              <div style={{ textAlign: 'right', minWidth: 96 }}><div className="mono" style={{ fontSize: 15 }}>${fPrice(p.price)}</div><div className={'mono ' + (p.chg >= 0 ? 'up' : 'down')} style={{ fontSize: 13 }}>{p.chg >= 0 ? '+' : '−'}{Math.abs(p.chg).toFixed(2)}%</div></div>
-            </div>); })}
-        </div>
-      </div>
+      {unseen.length > 0 && (
+        <div className="between" style={{ background: 'var(--tint)', border: '1.5px solid var(--up)', borderRadius: 20, padding: '18px 24px', marginBottom: 20 }} role="status">
+          <div style={{ flex: '1 1 260px' }}><h2 style={{ fontSize: 20, color: 'var(--up)' }}>Profit added: +${f2(unseenSum)}</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>{unseen.length === 1 ? 'It was paid into your USDT balance for your copy of ' + nameOf(unseen[0].trader_id) + '.' : unseen.length + ' profit payments were paid into your USDT balance.'}{unseen[0].note ? ' "' + unseen[0].note + '"' : ''}</p></div>
+          <button className="btn" onClick={seenAll}>Got it</button>
+        </div>)}
+      {!wallet && (
+        <div className="between" style={{ background: 'var(--tint)', border: '1.5px solid var(--brand)', borderRadius: 20, padding: '22px 26px', marginBottom: 20 }}>
+          <div style={{ flex: '1 1 280px' }}><h2 style={{ fontSize: 22 }}>Connect your wallet</h2><p className="ink2" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>Link your Phantom wallet to your account. To fund your account, use Deposit.</p></div>
+          <button className="btn lg" onClick={() => setModal('wallet')}>Connect wallet</button>
+        </div>)}
+
+      <MarketsCard list={list} prices={prices} live={live} tab={mkt} setTab={setMkt} onOpen={(sym) => setChart({ sym })} />
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start', marginBottom: 40 }}>
         <div style={{ flex: '2 1 420px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <div className="card" style={{ padding: '6px 22px 10px' }}>
-            <div style={{ padding: '18px 0 8px' }}><h2 style={{ fontSize: 22 }}>Your coins</h2></div>
+            <div style={{ padding: '18px 0 12px' }}><h2 style={{ fontSize: 24 }}>Your coins</h2></div>
             {!holdings.length && <div className="ink2" style={{ padding: '22px 0 18px', borderTop: '1px solid var(--line)', lineHeight: 1.5 }}>Nothing here yet. Hit Deposit, pick a coin and send it to your address. Once we confirm it, it shows up here.</div>}
+            {holdings.length > 0 && <div className="ct-h"><span /><span>Coin</span><span className="h-qty" style={{ textAlign: 'right' }}>Amount</span><span style={{ textAlign: 'right' }}>Value (USD)</span><span style={{ textAlign: 'center' }}>Action</span></div>}
             {holdings.map((k) => { const meta = coinMeta(k); const p = prices[k] || { price: 1, chg: 0 }; return (
-              <div key={k} className="row" style={{ flexWrap: 'wrap', gap: '8px 16px', padding: '16px 0', borderTop: '1px solid var(--line)' }}>
-                <div className="row" role="button" tabIndex={0} aria-label={'Open ' + k + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: k }); }} onClick={() => setChart({ sym: k })} style={{ flex: '1 1 150px', cursor: 'pointer' }}><div className="avatar" style={{ width: 42, height: 42, background: meta.color, fontSize: 13 }}>{k}</div><div><div style={{ fontWeight: 600 }}>{meta.name}</div><div className="mono muted" style={{ fontSize: 14 }}>{fQty(bal[k])} {k}</div></div></div>
-                <div className="row" style={{ marginLeft: 'auto', gap: 14 }}><button className="btn line sm" onClick={() => { setSwapFrom(k); setModal('swap'); }}>Swap</button><div style={{ textAlign: 'right' }}><div className="mono" style={{ fontSize: 18 }}>${f2(bal[k] * p.price)}</div><div className={'mono ' + (p.chg >= 0 ? 'up' : 'down')} style={{ fontSize: 14 }}>{p.chg >= 0 ? '+' : '−'}{Math.abs(p.chg).toFixed(2)}%</div></div></div>
+              <div key={k} className="ct">
+                <div role="button" tabIndex={0} aria-label={'Open ' + k + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: k }); }} onClick={() => setChart({ sym: k })} style={{ cursor: 'pointer', width: 48 }}><CoinIcon sym={k} size={42} /></div>
+                <div role="button" tabIndex={0} aria-label={'Open ' + k + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: k }); }} onClick={() => setChart({ sym: k })} style={{ minWidth: 0, cursor: 'pointer' }}><div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.25 }}>{meta.name}</div><div className="muted" style={{ fontSize: 13 }}>{k}</div><div className="mono muted qm" style={{ fontSize: 12 }}>{fQty(bal[k])}</div></div>
+                <div className="mono qty" style={{ textAlign: 'right', fontSize: 14, whiteSpace: 'nowrap' }}>{fQty(bal[k])} {k}</div>
+                <div style={{ textAlign: 'right' }}><div className="mono" style={{ fontSize: 16, fontWeight: 600, whiteSpace: 'nowrap' }}>${f2(bal[k] * p.price)}</div></div>
+                <button className="btn line sm swapb" onClick={() => { setSwapFrom(k); setModal('swap'); }}>Swap</button>
               </div>); })}
           </div>
           <div className="card" style={{ padding: '6px 22px 10px' }}>
@@ -117,7 +104,7 @@ export default function Dashboard() {
                 <div style={{ marginTop: 12, background: 'var(--bg)', borderRadius: 14, padding: '4px 14px' }}>
                   {c.lines.map((x, i) => (
                     <div key={i} className="row" role="button" tabIndex={0} aria-label={'Open ' + x.pair + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: x.pair, entry: Number(x.entry), side: x.side }); }} onClick={() => setChart({ sym: x.pair, entry: Number(x.entry), side: x.side })} style={{ flexWrap: 'wrap', gap: '4px 16px', padding: '10px 0', borderTop: i ? '1px solid var(--line)' : 0, cursor: 'pointer' }}>
-                      <div style={{ flex: '1 1 110px' }}><div style={{ fontWeight: 600 }}>{x.pair}</div><div className="muted" style={{ fontSize: 13 }}>{x.side} · ${f2(x.alloc)} in</div></div>
+                      <div className="row" style={{ flex: '1 1 130px' }}><CoinIcon sym={x.pair} size={32} /><div><div style={{ fontWeight: 600 }}>{x.pair}</div><div className="muted" style={{ fontSize: 13 }}>{x.side} · ${f2(x.alloc)} in</div></div></div>
                       <div style={{ flex: '1 1 90px' }}><div className="muted" style={{ fontSize: 12 }}>Entry → Now</div><div className="mono" style={{ fontSize: 13 }}>{fPrice(x.entry)} → {fPrice(x.now)}</div></div>
                       <div className={'mono ' + (x.pct >= 0 ? 'up' : 'down')} style={{ flex: '0 0 96px', textAlign: 'right' }}>{x.usd >= 0 ? '+' : '−'}${f2(Math.abs(x.usd))}<div style={{ fontSize: 12 }}>{x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(1)}%</div></div>
                     </div>))}
@@ -150,10 +137,6 @@ export default function Dashboard() {
           {swaps.length > 0 && <div className="card pad"><h2 style={{ fontSize: 20, marginBottom: 10 }}>Recent swaps</h2>
             {swaps.slice(0, 5).map((w) => <div key={w.id} style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }}><div className="mono" style={{ fontSize: 14 }}>{fQty(w.from_qty)} {w.from_coin} → {fQty(w.to_qty)} {w.to_coin}</div><div className="muted" style={{ fontSize: 13 }}>{stamp(w.created_at)}</div></div>)}
           </div>}
-          <div className="card pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}><h2 style={{ fontSize: 20 }}>Your profile photo</h2>
-            <div className="row"><Avatar src={user.avatar} name={user.username} size={72} /><UploadButton onPick={setAvatar} /></div>
-            <p className="muted" style={{ margin: 0, fontSize: 13, lineHeight: 1.5 }}>If you trade and want others to copy you, add a photo so people know who you are.</p></div>
-          <div className="card pad"><div className="muted" style={{ fontSize: 14 }}>Wallet</div><div style={{ fontSize: 18, fontWeight: 600, marginTop: 6 }}>{wallet ? wallet[0] : 'Not connected'}</div><div className="mono muted" style={{ fontSize: 13, marginTop: 4, wordBreak: 'break-all' }}>{wallet ? wallet[1].slice(0, 6) + '…' + wallet[1].slice(-4) : ''}</div><button className="btn line sm" style={{ marginTop: 10 }} onClick={() => setModal('wallet')}>{wallet ? 'Switch wallet' : 'Connect wallet'}</button></div>
         </div>
       </div>
       <div className="muted" style={{ paddingBottom: 40, fontSize: 13 }}>Copy trading carries risk. You can lose money.</div>
@@ -162,6 +145,6 @@ export default function Dashboard() {
       {modal === 'swap' && <SwapModal bal={bal} availUsd={availUsd} from0={swapFrom} onClose={() => setModal('')} onDone={afterMove} say={say} />}
       {modal === 'withdraw' && <WithdrawModal bal={bal} availUsd={availUsd} onClose={() => setModal('')} onDone={afterMove} say={say} />}
       {modal === 'wallet' && <WalletModal onClose={() => setModal('')} onConnected={setWallet} say={say} />}
-    </div>
+    </Page>
   );
 }

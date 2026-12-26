@@ -24,6 +24,8 @@ export const FOREX = [
   { sym: 'USD/CHF', name: 'US Dollar / Swiss Franc', base: 0.887, chg: -0.1, calc: (r) => r.CHF },
 ];
 export const ALL_MARKETS = [...COINS.map((c) => ({ ...c, kind: 'crypto' })), ...FOREX.map((f) => ({ ...f, kind: 'forex', color: '#BFE8D2' }))];
+export const LOGO_COINS = ['BTC', 'ETH', 'USDT', 'USDC', 'BNB', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'LINK', 'SHIB', 'PEPE'];
+export const FLAG_OF = { EUR: 'eu', USD: 'us', GBP: 'gb', JPY: 'jp', AUD: 'au', CAD: 'ca', CHF: 'ch' };
 export const DEPOSIT_COINS = ['BTC', 'ETH', 'USDT', 'USDC', 'SOL', 'BNB', 'XRP', 'DOGE'];
 export const coinMeta = (sym) => COINS.find((c) => c.sym === sym) || (sym === 'USD' ? { sym: 'USD', name: 'US Dollar', color: '#B5CBBE', base: 1 } : { sym, name: sym, color: '#B5CBBE', base: 0 });
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Nav, Avatar } from '../components/Bits';
+import { Avatar } from '../components/Bits';
+import { Page } from '../components/Shell';
+import CoinIcon from '../components/Coin';
 import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
 
@@ -9,8 +11,7 @@ export default function Traders() {
   useEffect(() => { api.getTraders().then((t) => { setList(t); setLoading(false); }).catch(() => setLoading(false)); }, []);
   const shown = list.filter((t) => tab === 'All' || t.market === tab);
   return (
-    <div className="wrap">
-      <Nav />
+    <Page>
       <div style={{ padding: '24px 0 20px' }}>
         <h1 style={{ fontSize: 'clamp(30px,7vw,48px)', letterSpacing: '-.025em' }}>Discover traders</h1>
         <p className="ink2" style={{ margin: '10px 0 0', fontSize: 18, maxWidth: 620 }}>Pick someone, see what they hold right now, and copy them with an amount you choose.</p>
@@ -31,7 +32,7 @@ export default function Traders() {
             </div>
             <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
               <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Trading now</div>
-              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{(t.trades || []).map((x, i) => <button key={i} aria-label={'Open ' + x.pair + ' chart'} onClick={() => setChart(x)} style={{ fontSize: 14, fontWeight: 600, padding: '6px 12px', borderRadius: 8, background: 'var(--bg)', cursor: 'pointer', color: 'inherit' }}>{x.pair}</button>)}</div>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{(t.trades || []).map((x, i) => <button key={i} aria-label={'Open ' + x.pair + ' chart'} onClick={() => setChart(x)} className="row" style={{ gap: 6, fontSize: 14, fontWeight: 600, padding: '5px 12px 5px 6px', borderRadius: 999, background: 'var(--bg)', cursor: 'pointer', color: 'inherit', border: 0 }}><CoinIcon sym={x.pair} size={22} />{x.pair}</button>)}</div>
             </div>
             <Link to={'/traders/' + t.id} className="btn" style={{ marginTop: 'auto' }}>View and copy</Link>
           </div>
@@ -39,6 +40,6 @@ export default function Traders() {
       </div>
       <div className="muted" style={{ paddingBottom: 40, fontSize: 13 }}>Copy trading carries risk. Past results do not predict future ones.</div>
       {chart && <ChartModal sym={chart.pair} entry={Number(chart.entry)} side={chart.side} onClose={() => setChart(null)} />}
-    </div>
+    </Page>
   );
 }

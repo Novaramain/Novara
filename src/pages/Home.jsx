@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Nav, Avatar } from '../components/Bits';
+import CoinIcon from '../components/Coin';
 import { ALL_MARKETS, COINS, f2, fPrice } from '../lib/assets';
 import { usePrices } from '../lib/prices';
 import { api } from '../lib/api';
@@ -29,7 +30,7 @@ export default function Home() {
   const split = [['Bitcoin', 35], ['Solana', 25], ['Ethereum', 22], ['EUR/USD', 18]];
   const btc = prices.BTC || { chg: 0 };
   const tk = (c, k) => (
-    <span key={k} className="row mono" role="button" tabIndex={0} aria-label={'Open ' + c.sym + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart(c.sym); }} onClick={() => setChart(c.sym)} style={{ gap: 10, whiteSpace: 'nowrap', cursor: 'pointer' }}><b>{c.sym}</b><span className="muted">${fPrice(c.price)}</span><span className={c.chg >= 0 ? 'up' : 'down'}>{c.chg >= 0 ? '+' : '−'}{Math.abs(c.chg).toFixed(1)}%</span></span>
+    <span key={k} className="row mono" role="button" tabIndex={0} aria-label={'Open ' + c.sym + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart(c.sym); }} onClick={() => setChart(c.sym)} style={{ gap: 10, whiteSpace: 'nowrap', cursor: 'pointer' }}><CoinIcon sym={c.sym} size={22} /><b>{c.sym}</b><span className="muted">${fPrice(c.price)}</span><span className={c.chg >= 0 ? 'up' : 'down'}>{c.chg >= 0 ? '+' : '−'}{Math.abs(c.chg).toFixed(1)}%</span></span>
   );
   return (
     <div>
@@ -57,9 +58,9 @@ export default function Home() {
                 <div className="row" style={{ alignItems: 'flex-end', gap: 24 }}><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>12 months</div><div className="mono" style={{ fontSize: 34, color: '#5FE3A1' }}>+{maya ? Number(maya.gain).toFixed(1) : '38.4'}%</div></div><div><div style={{ fontSize: 13, color: '#A9C4B6' }}>Copiers</div><div className="mono" style={{ fontSize: 34 }}>{maya ? Number(maya.copiers).toLocaleString('en-US') : '2,184'}</div></div></div>
                 <svg viewBox="0 0 400 80" width="100%" height="80" role="img" aria-label="Line going up over a year"><path className="draw" pathLength="1" d="M0 66 L36 60 L72 64 L108 48 L144 52 L180 36 L216 42 L252 26 L288 30 L324 16 L360 20 L400 6" fill="none" stroke="#5FE3A1" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" /></svg>
               </div>
-              <div className="coin float2" aria-hidden="true" style={{ right: -6, top: -18, background: '#F7B955' }}>BTC</div>
-              <div className="coin float1" aria-hidden="true" style={{ left: -18, top: 140, background: '#7EE0B5' }}>USDT</div>
-              <div className="coin float2" aria-hidden="true" style={{ right: -14, top: 210, background: '#C4A8F5' }}>SOL</div>
+              <div className="coin float2" aria-hidden="true" style={{ right: -6, top: -18, background: 'transparent', boxShadow: 'none' }}><CoinIcon sym="BTC" size={52} /></div>
+              <div className="coin float1" aria-hidden="true" style={{ left: -18, top: 140, background: 'transparent', boxShadow: 'none' }}><CoinIcon sym="USDT" size={52} /></div>
+              <div className="coin float2" aria-hidden="true" style={{ right: -14, top: 210, background: 'transparent', boxShadow: 'none' }}><CoinIcon sym="SOL" size={52} /></div>
               <div className="float2 card" style={{ position: 'absolute', right: 0, bottom: 10, width: 230, padding: 18, display: 'flex', flexDirection: 'column', gap: 6, boxShadow: '0 24px 40px -24px rgba(0,0,0,.4)' }}><div className="muted" style={{ fontSize: 13 }}>Example: you copied</div><div style={{ fontWeight: 600 }}>Daniel Kovac</div><div className="mono up" style={{ fontSize: 22 }}>$250.00</div></div>
               <div className="float1" style={{ position: 'absolute', left: -10, bottom: 0, background: 'var(--brand)', color: 'var(--onbrand)', borderRadius: 16, padding: '14px 18px', fontWeight: 600, fontSize: 15, animationDelay: '-2s' }}>BTC is {btc.chg >= 0 ? 'up' : 'down'} {Math.abs(btc.chg).toFixed(1)}% today</div>
             </div>

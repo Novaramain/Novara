@@ -44,6 +44,7 @@ export const local = {
   async getCopies(userId) { return load().copies.filter((c) => c.user_id === userId && c.active); },
   async createCopy({ trader_id, amount, stop_pct }) { const d = load(); const id = localStorage.getItem(S); d.copies.push({ id: d.seq++, user_id: id, trader_id, amount: Number(amount), stop_pct, active: true, created_at: now() }); save(d); },
   async stopCopy(id) { const d = load(); const c = d.copies.find((x) => x.id === id); if (c) c.active = false; save(d); },
+  async updateCopy(id, { amount, stop_pct }) { const d = load(); const c = d.copies.find((x) => x.id === id); need(c, 'Copy not found'); c.amount = Number(amount); c.stop_pct = Number(stop_pct); save(d); },
   async swapCoins({ from, to, fromQty, toQty }) {
     const d = load(); const id = localStorage.getItem(S); const b = (d.balances[id] = d.balances[id] || {});
     fromQty = Number(fromQty); toQty = Number(toQty);

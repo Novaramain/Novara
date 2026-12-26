@@ -8,6 +8,10 @@ import Dashboard from './pages/Dashboard';
 import Traders from './pages/Traders';
 import TraderPage from './pages/TraderPage';
 import Admin from './pages/Admin';
+import Markets from './pages/Markets';
+import Copying from './pages/Copying';
+import History from './pages/History';
+import Settings from './pages/Settings';
 
 const Ctx = createContext(null);
 export const useApp = () => useContext(Ctx);
@@ -15,19 +19,22 @@ export const useApp = () => useContext(Ctx);
 export default function App() {
   const [mode, setMode] = useState('');
   const [user, setUser] = useState(undefined); // undefined = loading
-  const [theme, setTheme] = useState(() => { try { return localStorage.getItem('novara-theme') || 'day'; } catch (e) { return 'day'; } });
+  const [pref, setPref] = useState(() => { try { return localStorage.getItem('novara-theme') || 'day'; } catch (e) { return 'day'; } });
+  const [sysDark, setSysDark] = useState(() => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } });
+  const theme = pref === 'auto' ? (sysDark ? 'night' : 'day') : pref;
   const [toast, setToast] = useState('');
   const loc = useLocation();
 
-  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('novara-theme', theme); } catch (e) {} }, [theme]);
+  useEffect(() => { document.documentElement.dataset.theme = theme; try { localStorage.setItem('novara-theme', pref); } catch (e) {} }, [theme, pref]);
+  useEffect(() => { try { const m = window.matchMedia('(prefers-color-scheme: dark)'); const f = (e) => setSysDark(e.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); } catch (e) { return undefined; } }, []);
   useEffect(() => { (async () => { const m = await connectBackend(); setMode(m); try { setUser(await Promise.race([api.me(), new Promise((_, r) => setTimeout(r, 6000))])); } catch (e) { setUser(null); } })(); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [loc.pathname]);
 
   const say = useCallback((m) => { setToast(m); clearTimeout(say.t); say.t = setTimeout(() => setToast(''), 3200); }, []);
   const value = useMemo(() => ({
-    mode, user, setUser, theme, say, toggleTheme: () => setTheme((t) => (t === 'night' ? 'day' : 'night')),
+    mode, user, setUser, theme, themePref: pref, setThemePref: setPref, say, toggleTheme: () => setPref(theme === 'night' ? 'day' : 'night'),
     logout: async () => { await api.signOut(); setUser(null); },
-  }), [mode, user, theme, say]);
+  }), [mode, user, theme, pref, say]);
 
   if (user === undefined) return <Splash />;
   const needUser = (el) => (user ? el : <Navigate to="/login" replace />);
@@ -41,6 +48,10 @@ export default function App() {
         <Route path="/signup" element={<Auth key="signup" start="signup" />} />
         <Route path="/login" element={<Auth key="login" start="login" />} />
         <Route path="/app" element={needUser(<Dashboard />)} />
+        <Route path="/markets" element={needUser(<Markets />)} />
+        <Route path="/copying" element={needUser(<Copying />)} />
+        <Route path="/history" element={needUser(<History />)} />
+        <Route path="/settings" element={needUser(<Settings />)} />
         <Route path="/traders" element={<Traders />} />
         <Route path="/traders/:id" element={<TraderPage />} />
         <Route path="/admin" element={<Admin />} />

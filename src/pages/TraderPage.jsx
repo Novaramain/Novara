@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Nav, Avatar } from '../components/Bits';
+import { Avatar } from '../components/Bits';
+import { Page } from '../components/Shell';
+import CoinIcon from '../components/Coin';
 import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
 import { useApp } from '../App';
@@ -15,8 +17,8 @@ export default function TraderPage() {
   const [chart, setChart] = useState(null); const [amt, setAmt] = useState(500); const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
   useEffect(() => { api.getTraders().then((l) => setT(l.find((x) => x.id === id) || false)); }, [id]);
   useEffect(() => { if (user) { api.getBalances(user.id).then(setBal).catch(() => {}); api.getCopies(user.id).then(setCopies).catch(() => {}); } }, [user]);
-  if (t === null) return <div className="wrap"><Nav /><p className="muted">Loading…</p></div>;
-  if (t === false) return <div className="wrap"><Nav /><p>Trader not found. <Link to="/traders" style={{ color: 'var(--brand)' }}>Back to traders</Link></p></div>;
+  if (t === null) return <Page><p className="muted">Loading…</p></Page>;
+  if (t === false) return <Page><p>Trader not found. <Link to="/traders" style={{ color: 'var(--brand)' }}>Back to traders</Link></p></Page>;
   const total = totalUsd(bal, prices); const used = copies.reduce((a, c) => a + c.amount, 0); const avail = Math.max(0, total - used);
   const mine = copies.find((c) => c.trader_id === t.id);
   const start = async () => {
@@ -27,8 +29,7 @@ export default function TraderPage() {
     setBusy(false);
   };
   return (
-    <div className="wrap">
-      <Nav extra={<Link to="/traders" className="muted hide-sm" style={{ fontWeight: 600, fontSize: 15 }}>All traders</Link>} />
+    <Page extra={<Link to="/traders" className="muted hide-sm" style={{ fontWeight: 600, fontSize: 15 }}>All traders</Link>}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 28, padding: '16px 0 64px', alignItems: 'flex-start' }}>
         <div style={{ flex: '2 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 24 }}>
           <div className="row" style={{ gap: 18, flexWrap: 'wrap' }}>
@@ -42,7 +43,7 @@ export default function TraderPage() {
             <div className="between" style={{ padding: '18px 0 10px' }}><h2 style={{ fontSize: 24 }}>Open trades right now</h2><span className="muted" style={{ fontSize: 13 }}>Tap a trade to see its chart</span></div>
             {(t.trades || []).map((x, i) => { const p = tradePnl(x, prices); return (
               <div key={i} className="row" role="button" tabIndex={0} aria-label={'Open ' + x.pair + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart(x); }} onClick={() => setChart(x)} style={{ flexWrap: 'wrap', gap: '8px 20px', padding: '16px 0', borderTop: '1px solid var(--line)', cursor: 'pointer' }}>
-                <div style={{ flex: '1 1 140px' }}><div style={{ fontWeight: 600, fontSize: 17 }}>{x.pair}</div><div className="muted" style={{ fontSize: 14 }}>{x.side} · {x.size}% of portfolio</div></div>
+                <div className="row" style={{ flex: '1 1 160px' }}><CoinIcon sym={x.pair} size={36} /><div><div style={{ fontWeight: 600, fontSize: 17 }}>{x.pair}</div><div className="muted" style={{ fontSize: 14 }}>{x.side} · {x.size}% of portfolio</div></div></div>
                 <div style={{ flex: '1 1 100px' }}><div className="muted" style={{ fontSize: 13 }}>Entry</div><div className="mono">{fPrice(x.entry)}</div></div>
                 <div style={{ flex: '1 1 100px' }}><div className="muted" style={{ fontSize: 13 }}>Now</div><div className="mono">{fPrice(p.now)}</div></div>
                 <div className={'mono ' + (p.pct >= 0 ? 'up' : 'down')} style={{ flex: '0 0 90px', textAlign: 'right', fontSize: 22 }}>{p.pct >= 0 ? '+' : '−'}{Math.abs(p.pct).toFixed(1)}%</div>
@@ -62,6 +63,6 @@ export default function TraderPage() {
         </div>
       </div>
       {chart && <ChartModal sym={chart.pair} entry={Number(chart.entry)} side={chart.side} onClose={() => setChart(null)} />}
-    </div>
+    </Page>
   );
 }

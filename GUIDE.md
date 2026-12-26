@@ -46,3 +46,13 @@ Sign up a second test account, Deposit, "I've paid", then in Admin > Deposits cl
 - Users can withdraw any coin to their own wallet address. The amount is held at once. In Admin > Withdrawals, send the coins from your wallet, then press Mark as sent (or Reject to refund).
 - In Admin > Users > View and edit, add profit to a user's copied trade. It is paid into their USDT balance and shows as Profit added on their dashboard.
 - If you set up the database before this update, run supabase/update_1.sql once in the Supabase SQL editor.
+
+
+## Update 4: logos, side menu, Settings, Traders I copy
+
+What changed (no new SQL is needed):
+- Real coin logos and flags everywhere (public/coins and public/flags). TON and BONK have no free logo file, so they show a coloured badge. To add one, drop a file named ton.svg or bonk.svg into public/coins and add the coin name to LOGO_COINS in src/lib/assets.js.
+- A left menu on laptops (bottom bar on phones): Dashboard, Markets, Find traders, Traders I copy, Deposit, Swap, Withdraw, History, Settings.
+- Total balance sits at the top of the dashboard. Markets and Your coins are in neat aligned columns.
+- New pages: /#/markets, /#/copying (Traders I copy, with edit amount and stop loss), /#/history, /#/settings (Profile, Security, Preferences, Wallet).
+- Notification choices, saved withdrawal addresses and the Day/Night/Match device choice are kept in the browser on that device.
