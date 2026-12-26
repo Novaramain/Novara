@@ -10,7 +10,7 @@ const Switch = ({ on, set, label }) => <button className="switch" role="switch" 
 const TABS = ['Profile', 'Security', 'Preferences', 'Wallet'];
 
 export default function Settings() {
-  const { user, setUser, say, themePref, setThemePref, logout } = useApp();
+  const { user, setUser, say, themePref, setThemePref, logout, festive, inSeason, setFestive } = useApp();
   const [tab, setTab] = useState('Profile');
   const [name, setName] = useState(user.username); const [busy, setBusy] = useState(false);
   const [cur, setCur] = useState(''); const [pw, setPw] = useState(''); const [pw2, setPw2] = useState('');
@@ -72,6 +72,7 @@ export default function Settings() {
         <Card title="Look" sub="How Novara looks on this device.">
           <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{[['day', 'Day'], ['night', 'Night'], ['auto', 'Match my device']].map(([v, l]) => <button key={v} className={'pill' + (themePref === v ? ' on' : '')} onClick={() => setThemePref(v)}>{l}</button>)}</div>
         </Card>
+        {inSeason && <Card title="Christmas" sub="Snow, Santa hats and Santa's sleigh. Switches itself off after the holidays."><div className="between" style={{ flexWrap: 'nowrap' }}><span>Show Christmas decorations</span><Switch on={festive} set={setFestive} label="Show Christmas decorations" /></div></Card>}
         <Card title="Tell me when" sub="These messages pop up while Novara is open on this device.">
           {[['big', 'A trade I copy gains or loses a lot'], ['profit', 'Profit is added to my account'], ['money', 'A deposit or withdrawal is updated']].map(([k, l], i) => (
             <div key={k} className="between" style={{ flexWrap: 'nowrap', borderTop: i ? '1px solid var(--line)' : 0, paddingTop: i ? 8 : 0 }}><span>{l}</span><Switch on={pf[k]} set={(v) => setP(k, v)} label={l} /></div>))}

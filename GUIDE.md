@@ -62,3 +62,8 @@ What changed (no new SQL is needed):
 - Nobody gets suggested amounts any more. People type the amount to deposit or to copy a trader with.
 - Admin > Payments > Amount limits: set a minimum and maximum for deposits and for copy trading (USD). The starting minimum is $50. Put 0 for no minimum and leave the maximum empty for no maximum. Press Save changes.
 - These limits are checked in the website. For a hard server-side lock, ask for a database rule.
+
+### Christmas decorations
+- A Santa hat on the logo, snow, floating Santa hats, twinkling lights and Santa's sleigh flying across now and then. They sit on every page and never block a tap or click.
+- They switch themselves off after 6 January 2027. To change that date, edit FESTIVE_UNTIL in src/config.js (use '' to turn them off straight away).
+- Each person can also turn them off in Settings > Preferences > Christmas.

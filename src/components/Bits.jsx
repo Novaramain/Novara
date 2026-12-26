@@ -1,12 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../App';
+import { Hat } from './Festive';
 
 export function Logo({ size = 26 }) {
+  const { festive } = useApp();
   return (
     <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: "'Bricolage Grotesque',sans-serif", fontWeight: 700, fontSize: size, letterSpacing: '-.02em' }}>
-      <span style={{ width: size + 4, height: size + 4, borderRadius: 9, background: 'var(--brand)', display: 'grid', placeItems: 'center' }}>
+      <span style={{ width: size + 4, height: size + 4, borderRadius: 9, background: 'var(--brand)', display: 'grid', placeItems: 'center', position: 'relative' }}>
         <svg width={size * .7} height={size * .7} viewBox="0 0 18 18" aria-hidden="true"><path d="M3 14V4l12 10V4" fill="none" stroke="var(--onbrand)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        {festive && <Hat className="xm-logo-hat" size={Math.round(size * 1.05)} />}
       </span>Novara
     </Link>
   );
