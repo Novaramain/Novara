@@ -4,6 +4,7 @@ import { Nav, Avatar } from '../components/Bits';
 import { ALL_MARKETS, COINS, f2, fPrice } from '../lib/assets';
 import { usePrices } from '../lib/prices';
 import { api } from '../lib/api';
+import ChartModal from '../components/ChartModal';
 
 function useReveal() {
   const ref = useRef(null);
@@ -20,7 +21,7 @@ const Reveal = ({ children, style, className = '' }) => { const r = useReveal();
 export default function Home() {
   const { prices } = usePrices();
   const [amount, setAmount] = useState(500);
-  const [traders, setTraders] = useState([]);
+  const [traders, setTraders] = useState([]); const [chart, setChart] = useState(null);
   useEffect(() => { api.getTraders().then(setTraders).catch(() => {}); }, []);
   const candles = useMemo(() => { let h = 7; return Array.from({ length: 34 }, (_, i) => { h = (h * 9301 + 49297) % 233280; const r = h / 233280; const hh = 14 + Math.round(r * 34); const tp = 8 + Math.round(((Math.sin(i * 0.45) + 1) / 2) * (70 - hh)); return { up: (i * 7) % 5 !== 0, top: tp, h: hh, delay: -(i % 9) * 0.31 }; }); }, []);
   const ticker = ['BTC', 'ETH', 'SOL', 'BNB', 'XRP', 'DOGE', 'BONK', 'PEPE', 'EUR/USD', 'GBP/USD', 'USD/JPY'].map((s) => ({ sym: s, ...(prices[s] || { price: 0, chg: 0 }) }));
@@ -28,7 +29,7 @@ export default function Home() {
   const split = [['Bitcoin', 35], ['Solana', 25], ['Ethereum', 22], ['EUR/USD', 18]];
   const btc = prices.BTC || { chg: 0 };
   const tk = (c, k) => (
-    <span key={k} className="row mono" style={{ gap: 10, whiteSpace: 'nowrap' }}><b>{c.sym}</b><span className="muted">${fPrice(c.price)}</span><span className={c.chg >= 0 ? 'up' : 'down'}>{c.chg >= 0 ? '+' : '−'}{Math.abs(c.chg).toFixed(1)}%</span></span>
+    <span key={k} className="row mono" role="button" tabIndex={0} aria-label={'Open ' + c.sym + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart(c.sym); }} onClick={() => setChart(c.sym)} style={{ gap: 10, whiteSpace: 'nowrap', cursor: 'pointer' }}><b>{c.sym}</b><span className="muted">${fPrice(c.price)}</span><span className={c.chg >= 0 ? 'up' : 'down'}>{c.chg >= 0 ? '+' : '−'}{Math.abs(c.chg).toFixed(1)}%</span></span>
   );
   return (
     <div>
@@ -106,6 +107,7 @@ export default function Home() {
         </Reveal>
         <div className="muted" style={{ padding: '0 0 48px', fontSize: 13, lineHeight: 1.6, maxWidth: 760 }}>Copy trading carries risk. You can lose some or all of the money you put in, and past results do not predict future ones. [LEGAL ENTITY, LICENCE NUMBER AND FULL RISK WARNING GO HERE]</div>
       </div>
+      {chart && <ChartModal sym={chart} onClose={() => setChart(null)} />}
     </div>
   );
 }

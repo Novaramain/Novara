@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Nav, Avatar } from '../components/Bits';
+import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
 
 export default function Traders() {
-  const [list, setList] = useState([]); const [tab, setTab] = useState('All'); const [loading, setLoading] = useState(true);
+  const [list, setList] = useState([]); const [tab, setTab] = useState('All'); const [loading, setLoading] = useState(true); const [chart, setChart] = useState(null);
   useEffect(() => { api.getTraders().then((t) => { setList(t); setLoading(false); }).catch(() => setLoading(false)); }, []);
   const shown = list.filter((t) => tab === 'All' || t.market === tab);
   return (
@@ -30,13 +31,14 @@ export default function Traders() {
             </div>
             <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
               <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>Trading now</div>
-              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{(t.trades || []).map((x, i) => <span key={i} style={{ fontSize: 14, fontWeight: 600, padding: '6px 12px', borderRadius: 8, background: 'var(--bg)' }}>{x.pair}</span>)}</div>
+              <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>{(t.trades || []).map((x, i) => <button key={i} aria-label={'Open ' + x.pair + ' chart'} onClick={() => setChart(x)} style={{ fontSize: 14, fontWeight: 600, padding: '6px 12px', borderRadius: 8, background: 'var(--bg)', cursor: 'pointer', color: 'inherit' }}>{x.pair}</button>)}</div>
             </div>
             <Link to={'/traders/' + t.id} className="btn" style={{ marginTop: 'auto' }}>View and copy</Link>
           </div>
         ))}
       </div>
       <div className="muted" style={{ paddingBottom: 40, fontSize: 13 }}>Copy trading carries risk. Past results do not predict future ones.</div>
+      {chart && <ChartModal sym={chart.pair} entry={Number(chart.entry)} side={chart.side} onClose={() => setChart(null)} />}
     </div>
   );
 }

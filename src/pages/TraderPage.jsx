@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Nav, Avatar } from '../components/Bits';
+import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
 import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
@@ -11,7 +12,7 @@ export default function TraderPage() {
   const { id } = useParams(); const nav = useNavigate();
   const { user, say } = useApp(); const { prices } = usePrices();
   const [t, setT] = useState(null); const [bal, setBal] = useState({}); const [copies, setCopies] = useState([]);
-  const [amt, setAmt] = useState(500); const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
+  const [chart, setChart] = useState(null); const [amt, setAmt] = useState(500); const [stop, setStop] = useState(20); const [busy, setBusy] = useState(false);
   useEffect(() => { api.getTraders().then((l) => setT(l.find((x) => x.id === id) || false)); }, [id]);
   useEffect(() => { if (user) { api.getBalances(user.id).then(setBal).catch(() => {}); api.getCopies(user.id).then(setCopies).catch(() => {}); } }, [user]);
   if (t === null) return <div className="wrap"><Nav /><p className="muted">Loading…</p></div>;
@@ -38,9 +39,9 @@ export default function TraderPage() {
             {[['12 months', (Number(t.gain) >= 0 ? '+' : '−') + Math.abs(Number(t.gain)).toFixed(1) + '%', Number(t.gain) >= 0 ? 'up' : 'down'], ['Risk score', t.risk + ' / 10', ''], ['Copiers', Number(t.copiers).toLocaleString('en-US'), '']].map(([a, b, c]) => <div key={a} className="card" style={{ padding: 16, borderRadius: 14 }}><div className="muted" style={{ fontSize: 13 }}>{a}</div><div className={c} style={{ fontFamily: "'Bricolage Grotesque'", fontSize: 28, fontWeight: 700 }}>{b}</div></div>)}
           </div>
           <div className="card" style={{ padding: '8px 24px 12px' }}>
-            <div className="between" style={{ padding: '18px 0 10px' }}><h2 style={{ fontSize: 24 }}>Open trades right now</h2><span className="muted" style={{ fontSize: 13 }}>P/L uses live prices</span></div>
+            <div className="between" style={{ padding: '18px 0 10px' }}><h2 style={{ fontSize: 24 }}>Open trades right now</h2><span className="muted" style={{ fontSize: 13 }}>Tap a trade to see its chart</span></div>
             {(t.trades || []).map((x, i) => { const p = tradePnl(x, prices); return (
-              <div key={i} className="row" style={{ flexWrap: 'wrap', gap: '8px 20px', padding: '16px 0', borderTop: '1px solid var(--line)' }}>
+              <div key={i} className="row" role="button" tabIndex={0} aria-label={'Open ' + x.pair + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart(x); }} onClick={() => setChart(x)} style={{ flexWrap: 'wrap', gap: '8px 20px', padding: '16px 0', borderTop: '1px solid var(--line)', cursor: 'pointer' }}>
                 <div style={{ flex: '1 1 140px' }}><div style={{ fontWeight: 600, fontSize: 17 }}>{x.pair}</div><div className="muted" style={{ fontSize: 14 }}>{x.side} · {x.size}% of portfolio</div></div>
                 <div style={{ flex: '1 1 100px' }}><div className="muted" style={{ fontSize: 13 }}>Entry</div><div className="mono">{fPrice(x.entry)}</div></div>
                 <div style={{ flex: '1 1 100px' }}><div className="muted" style={{ fontSize: 13 }}>Now</div><div className="mono">{fPrice(p.now)}</div></div>
@@ -60,6 +61,7 @@ export default function TraderPage() {
           <div className="muted" style={{ fontSize: 12.5, lineHeight: 1.5 }}>You can lose some or all of the money you copy with. Past results do not predict future ones.</div>
         </div>
       </div>
+      {chart && <ChartModal sym={chart.pair} entry={Number(chart.entry)} side={chart.side} onClose={() => setChart(null)} />}
     </div>
   );
 }

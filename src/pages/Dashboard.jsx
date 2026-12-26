@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Nav, Avatar, Rocket, UploadButton } from '../components/Bits';
 import { DepositModal, WalletModal } from '../components/Deposit';
 import { SwapModal, WithdrawModal } from '../components/Money';
+import ChartModal from '../components/ChartModal';
 import { api } from '../lib/api';
 import { useApp } from '../App';
 import { usePrices } from '../lib/prices';
@@ -16,7 +17,7 @@ function Spark({ up, seed }) {
 
 export default function Dashboard() {
   const { user, setUser, say } = useApp(); const { prices, live } = usePrices();
-  const [bal, setBal] = useState({}); const [wds, setWds] = useState([]); const [swaps, setSwaps] = useState([]); const [profits, setProfits] = useState([]); const [swapFrom, setSwapFrom] = useState(''); const [deps, setDeps] = useState([]); const [copies, setCopies] = useState([]); const [traders, setTraders] = useState([]);
+  const [bal, setBal] = useState({}); const [wds, setWds] = useState([]); const [swaps, setSwaps] = useState([]); const [profits, setProfits] = useState([]); const [swapFrom, setSwapFrom] = useState(''); const [chart, setChart] = useState(null); const [deps, setDeps] = useState([]); const [copies, setCopies] = useState([]); const [traders, setTraders] = useState([]);
   const [mkt, setMkt] = useState('All'); const [modal, setModal] = useState(''); const [rocket, setRocket] = useState(false);
   const prev = useRef(null);
 
@@ -86,7 +87,7 @@ export default function Dashboard() {
         </div>
         <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(min(320px,100%),1fr))', gap: '0 28px' }}>
           {list.map((m, i) => { const p = prices[m.sym] || { price: m.base, chg: 0 }; return (
-            <div key={m.sym} className="row" style={{ padding: '12px 0', borderTop: '1px solid var(--line)' }}>
+            <div key={m.sym} className="row" role="button" tabIndex={0} aria-label={'Open ' + m.sym + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: m.sym }); }} onClick={() => setChart({ sym: m.sym })} style={{ padding: '12px 0', borderTop: '1px solid var(--line)', cursor: 'pointer' }}>
               <div className="avatar" style={{ width: 40, height: 40, background: m.color, fontSize: 11 }}>{m.sym.includes('/') ? m.sym.split('/')[0] : m.sym.slice(0, 4)}</div>
               <div style={{ flex: '1 1 0', minWidth: 0 }}><div style={{ fontWeight: 600 }}>{m.sym}</div><div className="muted" style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{m.name}</div></div>
               <Spark up={p.chg >= 0} seed={i} />
@@ -102,7 +103,7 @@ export default function Dashboard() {
             {!holdings.length && <div className="ink2" style={{ padding: '22px 0 18px', borderTop: '1px solid var(--line)', lineHeight: 1.5 }}>Nothing here yet. Hit Deposit, pick a coin and send it to your address. Once we confirm it, it shows up here.</div>}
             {holdings.map((k) => { const meta = coinMeta(k); const p = prices[k] || { price: 1, chg: 0 }; return (
               <div key={k} className="row" style={{ flexWrap: 'wrap', gap: '8px 16px', padding: '16px 0', borderTop: '1px solid var(--line)' }}>
-                <div className="row" style={{ flex: '1 1 150px' }}><div className="avatar" style={{ width: 42, height: 42, background: meta.color, fontSize: 13 }}>{k}</div><div><div style={{ fontWeight: 600 }}>{meta.name}</div><div className="mono muted" style={{ fontSize: 14 }}>{fQty(bal[k])} {k}</div></div></div>
+                <div className="row" role="button" tabIndex={0} aria-label={'Open ' + k + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: k }); }} onClick={() => setChart({ sym: k })} style={{ flex: '1 1 150px', cursor: 'pointer' }}><div className="avatar" style={{ width: 42, height: 42, background: meta.color, fontSize: 13 }}>{k}</div><div><div style={{ fontWeight: 600 }}>{meta.name}</div><div className="mono muted" style={{ fontSize: 14 }}>{fQty(bal[k])} {k}</div></div></div>
                 <div className="row" style={{ marginLeft: 'auto', gap: 14 }}><button className="btn line sm" onClick={() => { setSwapFrom(k); setModal('swap'); }}>Swap</button><div style={{ textAlign: 'right' }}><div className="mono" style={{ fontSize: 18 }}>${f2(bal[k] * p.price)}</div><div className={'mono ' + (p.chg >= 0 ? 'up' : 'down')} style={{ fontSize: 14 }}>{p.chg >= 0 ? '+' : '−'}{Math.abs(p.chg).toFixed(2)}%</div></div></div>
               </div>); })}
           </div>
@@ -115,7 +116,7 @@ export default function Dashboard() {
                   <div className="row"><div className={'mono ' + (tot >= 0 ? 'up' : 'down')} style={{ fontSize: 22, textAlign: 'right' }}>{tot >= 0 ? '+' : '−'}${f2(Math.abs(tot))}<div style={{ fontSize: 13 }}>profit so far</div></div><button className="btn ghost sm" onClick={async () => { await api.stopCopy(c.id); load(); say('Stopped copying ' + c.t.name); }}>Stop</button></div></div>
                 <div style={{ marginTop: 12, background: 'var(--bg)', borderRadius: 14, padding: '4px 14px' }}>
                   {c.lines.map((x, i) => (
-                    <div key={i} className="row" style={{ flexWrap: 'wrap', gap: '4px 16px', padding: '10px 0', borderTop: i ? '1px solid var(--line)' : 0 }}>
+                    <div key={i} className="row" role="button" tabIndex={0} aria-label={'Open ' + x.pair + ' chart'} onKeyDown={(e) => { if (e.key === 'Enter') setChart({ sym: x.pair, entry: Number(x.entry), side: x.side }); }} onClick={() => setChart({ sym: x.pair, entry: Number(x.entry), side: x.side })} style={{ flexWrap: 'wrap', gap: '4px 16px', padding: '10px 0', borderTop: i ? '1px solid var(--line)' : 0, cursor: 'pointer' }}>
                       <div style={{ flex: '1 1 110px' }}><div style={{ fontWeight: 600 }}>{x.pair}</div><div className="muted" style={{ fontSize: 13 }}>{x.side} · ${f2(x.alloc)} in</div></div>
                       <div style={{ flex: '1 1 90px' }}><div className="muted" style={{ fontSize: 12 }}>Entry → Now</div><div className="mono" style={{ fontSize: 13 }}>{fPrice(x.entry)} → {fPrice(x.now)}</div></div>
                       <div className={'mono ' + (x.pct >= 0 ? 'up' : 'down')} style={{ flex: '0 0 96px', textAlign: 'right' }}>{x.usd >= 0 ? '+' : '−'}${f2(Math.abs(x.usd))}<div style={{ fontSize: 12 }}>{x.pct >= 0 ? '+' : '−'}{Math.abs(x.pct).toFixed(1)}%</div></div>
@@ -157,6 +158,7 @@ export default function Dashboard() {
       </div>
       <div className="muted" style={{ paddingBottom: 40, fontSize: 13 }}>Copy trading carries risk. You can lose money.</div>
       {modal === 'deposit' && <DepositModal onClose={() => setModal('')} onDone={load} say={say} />}
+      {chart && <ChartModal sym={chart.sym} entry={chart.entry} side={chart.side} onClose={() => setChart(null)} />}
       {modal === 'swap' && <SwapModal bal={bal} availUsd={availUsd} from0={swapFrom} onClose={() => setModal('')} onDone={afterMove} say={say} />}
       {modal === 'withdraw' && <WithdrawModal bal={bal} availUsd={availUsd} onClose={() => setModal('')} onDone={afterMove} say={say} />}
       {modal === 'wallet' && <WalletModal onClose={() => setModal('')} onConnected={setWallet} say={say} />}
